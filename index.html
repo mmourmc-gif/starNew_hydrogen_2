@@ -428,6 +428,8 @@
       position: absolute;
       width: 58px;
       height: 58px;
+      margin-left: -29px;
+      margin-top: -29px;
       border-radius: 50%;
       background: #18181c;
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -442,7 +444,7 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
       transition: transform 0.14s ease, background 0.14s ease;
     }
-    .ring-node:active { transform: scale(0.9) !important; background: #ffffff; color: #000000; }
+    .ring-node:active { transform: scale(0.9); background: #ffffff; color: #000000; }
     .ring-node small { font-size: 9px; font-weight: 400; color: var(--text-muted); margin-top: 1px; }
 
     .bloom-timer-bar { width: 120px; height: 3px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
@@ -509,19 +511,21 @@
     .wl-idiom.calm { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
 
     .tv-detail-view { display: none; }
-    .tv-detail-view.active { display: block; }
+    .tv-detail-view.active { display: block; margin: 0 -16px; }
     .tv-list-view.hidden { display: none; }
 
-    .detail-top-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .detail-top-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin-bottom: 8px; }
 
     .back-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: rgba(28, 28, 32, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--text);
       font-size: 13px;
       cursor: pointer;
@@ -531,14 +535,14 @@
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding: 4px 0 10px;
+      padding: 2px 16px 10px;
     }
 
     .dim-chip {
-      padding: 5px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
       font-size: 12px;
-      background: var(--surface);
+      background: rgba(24, 24, 28, 0.65);
       border: 1px solid var(--border);
       color: var(--text-muted);
       white-space: nowrap;
@@ -546,18 +550,17 @@
     }
     .dim-chip.active { background: var(--text); color: #000; border-color: var(--text); font-weight: 600; }
 
-    .detail-price-header { margin: 4px 0 8px; }
+    .detail-price-header { padding: 0 18px; margin: 2px 0 6px; }
     .detail-title-row { display: flex; align-items: center; justify-content: space-between; }
-    .detail-symbol { font-size: 13px; color: var(--text-muted); font-weight: 600; }
-    .detail-big-val { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 2px 0; }
+    .detail-symbol { font-size: 12px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.04em; }
+    .detail-big-val { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 2px 0; }
     .detail-idiom-banner {
       font-size: 13px;
-      color: #e4e4e7;
-      background: var(--surface);
-      border-left: 3px solid var(--accent-red);
-      padding: 8px 12px;
-      border-radius: 0 10px 10px 0;
-      margin: 8px 0 10px;
+      color: #a1a1aa;
+      background: transparent;
+      border: none;
+      padding: 2px 0 4px;
+      margin: 2px 0 6px;
       line-height: 1.45;
     }
 
@@ -565,10 +568,11 @@
       font-size: 11px;
       font-variant-numeric: tabular-nums;
       color: var(--text-muted);
-      margin-bottom: 6px;
+      padding: 0 18px;
+      margin-bottom: 4px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 9px;
       min-height: 16px;
     }
     .ohlc-readout span strong { color: var(--text); font-weight: 600; }
@@ -576,39 +580,48 @@
     .tv-chart-box {
       position: relative;
       width: 100%;
-      height: 280px;
-      background: #050506;
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      height: 360px;
+      background: #000000;
+      border: none;
+      border-radius: 0;
       overflow: hidden;
     }
     #tvChartContainer { width: 100%; height: 100%; }
 
     .chart-mode-toggle {
       position: absolute;
-      right: 54px;
-      bottom: 34px;
+      right: 58px;
+      bottom: 32px;
       z-index: 10;
-      background: rgba(24, 24, 27, 0.88);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border-strong);
+      background: rgba(28, 28, 32, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       color: var(--text);
-      border-radius: 8px;
-      padding: 5px 9px;
+      border-radius: 999px;
+      padding: 6px 13px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
     }
     .chart-mode-toggle:active { transform: scale(0.94); }
 
-    .timeframe-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 14px; }
-    .tf-pills { display: flex; gap: 4px; }
-    .tf-btn { background: transparent; border: none; color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
-    .tf-btn.active { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+    .timeframe-row { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin: 10px 0 14px; }
+    .tf-pills {
+      display: flex;
+      gap: 2px;
+      background: rgba(24, 24, 28, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .tf-btn { background: transparent; border: none; color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+    .tf-btn.active { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+    #tvDetailView .key-stats-card { margin: 0 16px 14px; }
 
     .key-stats-card {
       background: var(--surface);
@@ -1386,19 +1399,22 @@
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-title">
-        <span>反應爐測試管理</span>
+        <span>反應爐測試與雲端同步</span>
         <button class="icon-btn" id="closeSettingsBtn">✕</button>
       </div>
-      <p style="font-size:12px; color:var(--text-muted); line-height:1.55; margin-top:0;">
-        目前為【積木一 ＋ 積木二】本地合體測試版（含打點、TradingView 看盤、八維多邊形結算與「?」事實解剖刀）。
-      </p>
-      <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+      <div class="form-group">
+        <label class="form-label">Google Sheet Apps Script 同步網址（貼上即啟用背景同步）</label>
+        <input type="url" class="form-input" id="gsheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button class="primary-cta" style="margin-top:0; flex:1;" id="saveGsheetBtn">儲存網址</button>
+        <button class="secondary-cta" style="flex:1;" id="pullGsheetBtn">從試算表拉取</button>
+      </div>
+      <button class="secondary-cta" style="margin-bottom:14px;" id="pushAllGsheetBtn">將本地現有數據全量上傳至試算表</button>
+      <div style="display:flex; flex-direction:column; gap:10px; padding-top:14px; border-top:1px solid var(--border);">
         <button class="secondary-cta" id="loadDemoBtn">重新載入 14 天完整模擬數據</button>
         <button class="secondary-cta" id="exportJsonBtn">匯出全部紀錄（JSON 備份）</button>
-        <button class="danger-cta" id="clearAllBtn">清空所有數據（從今日 0.0 開始）</button>
-      </div>
-      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); font-size:11px; color:var(--text-dim);">
-        下一階段【積木三】：接入 Google Sheet 試算表背景雲端同步，讓兩位實測數據跨裝置留存。
+        <button class="danger-cta" id="clearAllBtn">清空本地數據（從今日 0.0 開始）</button>
       </div>
     </div>
   </div>
@@ -1412,6 +1428,8 @@
     const STORAGE_KEY_EVENTS = 'star_new_reactor_v1_events';
     const STORAGE_KEY_POLYGONS = 'star_new_reactor_v2_polygons';
     const STORAGE_KEY_SCALPELS = 'star_new_reactor_v2_scalpels';
+    const STORAGE_KEY_GSHEET_URL = 'star_new_reactor_v3_gsheet_url';
+    let gsheetUrl = localStorage.getItem(STORAGE_KEY_GSHEET_URL) || '';
 
     const DIMENSIONS = [
       { id: 'self',   name: '我自', code: 'SELF', sub: '自我狀態', icon: '自' },
@@ -1467,6 +1485,77 @@
       localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
       localStorage.setItem(STORAGE_KEY_POLYGONS, JSON.stringify(polygons));
       localStorage.setItem(STORAGE_KEY_SCALPELS, JSON.stringify(scalpels));
+    }
+
+    // Google Sheet 背景無感同步（text/plain 避開 CORS 預檢）
+    async function syncPushToSheet(type, record) {
+      if (!gsheetUrl) return;
+      try {
+        await fetch(gsheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsert', type, record })
+        });
+      } catch (err) {
+        console.warn('GSheet 背景寫入失敗，已暫留本地：', err);
+      }
+    }
+
+    async function syncAllToSheet() {
+      if (!gsheetUrl) { showToast('請先填入 Google Sheet 同步網址'); return; }
+      showToast('正在將本地數據寫入試算表...');
+      try {
+        const res = await fetch(gsheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sync_all', events, polygons, scalpels })
+        });
+        const data = await res.json();
+        if (data && data.status === 'ok') showToast('已全量同步至 Google Sheet');
+        else showToast('同步回應異常，請檢查腳本權限');
+      } catch (err) {
+        showToast('連線失敗，請確認部署網址');
+      }
+    }
+
+    async function pullFromSheet(silent = false) {
+      if (!gsheetUrl) { if (!silent) showToast('請先填入同步網址'); return; }
+      if (!silent) showToast('正在從試算表讀取...');
+      try {
+        const res = await fetch(`${gsheetUrl}?action=pull&t=${Date.now()}`);
+        const data = await res.json();
+        if (!data || data.status !== 'ok') return;
+
+        const hasCloudData = (data.events && data.events.length > 0) ||
+          (data.polygons && data.polygons.length > 0) ||
+          (data.scalpels && data.scalpels.length > 0);
+
+        if (!hasCloudData) {
+          if (!silent) showToast('雲端試算表目前為空白，可先點擊「全量上傳」');
+          return;
+        }
+
+        events = (data.events || []).sort((a, b) => a.ts - b.ts);
+        polygons = data.polygons || [];
+        scalpels = (data.scalpels || []).sort((a, b) => b.ts - a.ts);
+        saveAll();
+
+        const todayPoly = polygons.find(p => p.date === toDateStr(Date.now()));
+        DIMENSIONS.forEach(d => {
+          currentRadarValues[d.id] = todayPoly ? Number(todayPoly.values[d.id] || 0) : 0;
+        });
+
+        renderWeekDots();
+        renderTab1Live();
+        if (currentTab === 'market') {
+          if (document.getElementById('tvDetailView').classList.contains('active')) renderDetailChartAndStats();
+          else renderWatchlist();
+        }
+        if (currentTab === 'post') { renderRadarSvg(); renderScalpelHistory(); }
+        if (!silent) showToast('已從 Google Sheet 同步最新紀錄');
+      } catch (err) {
+        if (!silent) showToast('讀取失敗，請確認部署權限為「所有人」');
+      }
     }
 
     function generateDemoDataset() {
@@ -1981,7 +2070,8 @@
         const y = Math.sin(angle) * radius;
         const btn = document.createElement('button');
         btn.className = 'ring-node';
-        btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        btn.style.left = `calc(50% + ${x.toFixed(1)}px)`;
+        btn.style.top = `calc(50% + ${y.toFixed(1)}px)`;
         btn.innerHTML = `<span>${dim.name}</span><small>${dim.code}</small>`;
         btn.addEventListener('click', () => assignDimToEvent(dim.id));
         ring.appendChild(btn);
@@ -2023,8 +2113,10 @@
 
     function closeBloomSelector() {
       clearTimeout(bloomTimer);
+      const evToSync = pendingBloomEventId ? events.find(e => e.id === pendingBloomEventId) : null;
       pendingBloomEventId = null;
       document.getElementById('dimBloomOverlay').classList.remove('show');
+      if (evToSync) syncPushToSheet('event', evToSync);
     }
 
     // =========================================================
@@ -2163,10 +2255,10 @@
       if (tvChart) { tvChart.remove(); tvChart = null; }
 
       tvChart = LightweightCharts.createChart(container, {
-        width: container.clientWidth || 340,
-        height: container.clientHeight || 280,
-        layout: { background: { type: 'solid', color: '#050506' }, textColor: '#8e8e93', fontSize: 11 },
-        grid: { vertLines: { color: 'rgba(255, 255, 255, 0.04)' }, horzLines: { color: 'rgba(255, 255, 255, 0.05)' } },
+        width: container.clientWidth || 360,
+        height: container.clientHeight || 360,
+        layout: { background: { type: 'solid', color: '#000000' }, textColor: '#8e8e93', fontSize: 11 },
+        grid: { vertLines: { color: 'rgba(255, 255, 255, 0.025)' }, horzLines: { color: 'rgba(255, 255, 255, 0.035)' } },
         crosshair: {
           mode: LightweightCharts.CrosshairMode.Normal,
           vertLine: { color: 'rgba(255, 255, 255, 0.28)', labelBackgroundColor: '#27272a' },
@@ -2421,6 +2513,8 @@
         renderWeekDots();
         renderTab1Live();
         renderRadarSvg();
+        syncPushToSheet('polygon', snap);
+        events.filter(e => toDateStr(e.ts) === todayStr && e.source === 'polygon').forEach(ev => syncPushToSheet('event', ev));
         showToast(calibratedCount > 0 ? `已結算並校準 ${calibratedCount} 項盤面數據` : '已儲存今日多邊形快照');
       });
     }
@@ -2479,16 +2573,19 @@
         scalpels.unshift(item);
 
         // 聯動盤面：完成一次 ? 事實解剖，為今日注入一筆收斂拉回 (+1.5)，視覺上拉出下影線止跌！
-        events.push({
+        const scEv = {
           id: `ev_sc_${Date.now()}`,
           ts: Date.now(),
           polarity: 'white',
           amp: 1.5,
           dim: selectedScalpelDim,
           source: 'scalpel'
-        });
+        };
+        events.push(scEv);
         events.sort((a, b) => a.ts - b.ts);
         saveAll();
+        syncPushToSheet('scalpel', item);
+        syncPushToSheet('event', scEv);
         renderWeekDots();
         renderTab1Live();
 
@@ -2639,15 +2736,17 @@
       document.getElementById('saveBackfillBtn').addEventListener('click', () => {
         const dtStr = document.getElementById('bfDatetime').value;
         const ts = dtStr ? new Date(dtStr).getTime() : Date.now();
-        events.push({
+        const bfEv = {
           id: `bf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           ts,
           polarity: bfPolarity,
           amp: Number(bfAmp.value),
           dim: bfDim.value || null
-        });
+        };
+        events.push(bfEv);
         events.sort((a, b) => a.ts - b.ts);
         saveAll();
+        syncPushToSheet('event', bfEv);
         renderWeekDots();
         renderTab1Live();
         document.getElementById('backfillModal').classList.remove('show');
@@ -2655,8 +2754,16 @@
       });
 
       document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        document.getElementById('gsheetUrlInput').value = gsheetUrl;
         document.getElementById('settingsModal').classList.add('show');
       });
+      document.getElementById('saveGsheetBtn').addEventListener('click', () => {
+        gsheetUrl = document.getElementById('gsheetUrlInput').value.trim();
+        localStorage.setItem(STORAGE_KEY_GSHEET_URL, gsheetUrl);
+        showToast(gsheetUrl ? '已儲存同步網址' : '已清除同步網址');
+      });
+      document.getElementById('pullGsheetBtn').addEventListener('click', () => pullFromSheet(false));
+      document.getElementById('pushAllGsheetBtn').addEventListener('click', () => syncAllToSheet());
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsModal').classList.remove('show');
       });
@@ -2712,6 +2819,7 @@
     // =========================================================
     document.addEventListener('DOMContentLoaded', () => {
       loadAll();
+      if (gsheetUrl) pullFromSheet(true);
       initConcentricRing();
       initModals();
       initRadarInteraction();
