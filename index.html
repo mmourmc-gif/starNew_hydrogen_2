@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>焫塔爐 ⓐ Star-New Reactor</title>
+  <!-- 鎖定 TradingView Lightweight Charts v4.2.1 穩定版本 -->
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111113;
+      --surface-2: #18181b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f4f5;
+      --text-muted: #8e8e93;
+      --text-dim: #52525b;
+      --accent-red: #e63946;
+      --accent-gold: #d4a373;
+      --white-core: #f5f5f7;
+      --black-core: #161619;
+      --glass: rgba(24, 24, 27, 0.78);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+      --safe-top: env(safe-area-inset-top, 12px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* 主容器 */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      position: relative;
+      background: var(--bg);
+    }
+
+    /* 頂部狀態列 */
+    .top-bar {
+      padding: calc(var(--safe-top) + 8px) 18px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      box-shadow: 0 0 8px rgba(230, 57, 70, 0.7);
+    }
+
+    .week-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .w-dot-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .w-label {
+      font-size: 9px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .w-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: transparent;
+    }
+
+    .w-dot.has-white { background: #e4e4e7; border-color: #e4e4e7; }
+    .w-dot.has-black { background: #3f3f46; border-color: #71717a; }
+    .w-dot.today { box-shadow: 0 0 0 2px rgba(230, 57, 70, 0.65); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.12); }
+
+    /* 分頁視窗 */
+    .views-container {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view-pane {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      padding: 4px 16px calc(92px + var(--safe-bottom));
+      display: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .view-pane.active { display: block; }
+
+    /* ============== TAB 1: 打點首頁 ============== */
+    .tab1-layout {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 130px - var(--safe-top) - var(--safe-bottom));
+      min-height: 490px;
+      justify-content: space-between;
+    }
+
+    /* 頂部即時盤面卡 */
+    .live-ticker-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 16px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .live-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .live-index-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    .live-index-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .live-index-num {
+      font-size: 32px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    .live-delta {
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+
+    .idiom-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .idiom-pill.alert {
+      border-color: rgba(230, 57, 70, 0.55);
+      background: rgba(230, 57, 70, 0.14);
+      color: #ff8a93;
+    }
+
+    .intraday-svg-wrap {
+      width: 100%;
+      height: 92px;
+      margin-top: 2px;
+    }
+
+    .live-sub-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 中央/底部打點舞台 */
+    .tap-arena {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: 8px 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .ripple-canvas {
+      position: absolute;
+      inset: -40px -20px;
+      width: calc(100% + 40px);
+      height: calc(100% + 80px);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .arena-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      letter-spacing: 0.04em;
+      z-index: 3;
+      min-height: 18px;
+      transition: opacity 0.2s ease;
+    }
+
+    .bw-pair {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      width: 100%;
+      z-index: 5;
+    }
+
+    .bw-btn {
+      width: 132px;
+      height: 132px;
+      border-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .bw-btn.is-holding {
+      transform: scale(0.94);
+    }
+
+    .bw-btn.black-btn {
+      background: linear-gradient(145deg, #1b1b1f, #0d0d10);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      color: #e4e4e7;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .bw-btn.black-btn:active {
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .bw-btn.white-btn {
+      background: linear-gradient(145deg, #ffffff, #dcdce0);
+      border: 1.5px solid #ffffff;
+      color: #09090b;
+      box-shadow: 0 10px 28px rgba(255, 255, 255, 0.12);
+    }
+
+    .bw-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .bw-sub {
+      font-size: 11px;
+      opacity: 0.65;
+      letter-spacing: 0.04em;
+    }
+
+    /* 補登 & 最近一筆列 */
+    .quick-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 6;
+      padding: 4px 2px;
+    }
+
+    .subtle-chip-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .subtle-chip-btn:active {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .last-tap-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 打完浮現的八維同心圓盤 Overlay */
+    .dim-bloom-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .dim-bloom-overlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .bloom-title {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.05em;
+    }
+    .bloom-sub {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 24px;
+    }
+
+    .concentric-ring {
+      position: relative;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 26px;
+    }
+    .concentric-ring::before {
+      content: "";
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      pointer-events: none;
+    }
+
+    .ring-center-skip {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .ring-center-skip:active { transform: scale(0.92); }
+
+    .ring-node {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #18181c;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .ring-node:active {
+      transform: scale(0.9) !important;
+      background: #ffffff;
+      color: #000000;
+    }
+    .ring-node small {
+      font-size: 9px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .bloom-timer-bar {
+      width: 120px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bloom-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--text-muted);
+      transform-origin: left;
+    }
+
+    /* ============== TAB 2: 看盤大盤與個股 (TradingView 風格) ============== */
+    .tv-section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      margin: 14px 4px 8px;
+    }
+
+    .watchlist-card {
+      background: var(--bg);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .wl-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 74px auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .wl-row:active {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .wl-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .wl-icon.is-index {
+      background: var(--text);
+      color: #000;
+      border-color: var(--text);
+    }
+
+    .wl-meta {
+      min-width: 0;
+    }
+    .wl-code-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wl-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .wl-tag-d {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      border: 1px solid rgba(212, 163, 115, 0.4);
+      border-radius: 4px;
+      padding: 0 4px;
+    }
+    .wl-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .wl-spark {
+      width: 74px;
+      height: 28px;
+    }
+
+    .wl-right {
+      text-align: right;
+    }
+    .wl-val {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .wl-idiom {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d4d4d8;
+    }
+    .wl-idiom.neg {
+      background: rgba(230, 57, 70, 0.16);
+      color: #ff8a93;
+    }
+    .wl-idiom.calm {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    /* TV 個股詳情視圖 */
+    .tv-detail-view {
+      display: none;
+    }
+    .tv-detail-view.active {
+      display: block;
+    }
+    .tv-list-view.hidden {
+      display: none;
+    }
+
+    .detail-top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .back-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .dim-switcher-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0 10px;
+      scrollbar-width: none;
+    }
+    .dim-switcher-scroll::-webkit-scrollbar { display: none; }
+
+    .dim-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .dim-chip.active {
+      background: var(--text);
+      color: #000;
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    .detail-price-header {
+      margin: 4px 0 8px;
+    }
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .detail-symbol {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .detail-big-val {
+      font-size: 32px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      margin: 2px 0;
+    }
+    .detail-idiom-banner {
+      font-size: 13px;
+      color: #e4e4e7;
+      background: var(--surface);
+      border-left: 3px solid var(--accent-red);
+      padding: 8px 12px;
+      border-radius: 0 10px 10px 0;
+      margin: 8px 0 10px;
+      line-height: 1.45;
+    }
+
+    .ohlc-readout {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 16px;
+    }
+    .ohlc-readout span strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* TradingView 圖表容器 */
+    .tv-chart-box {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      background: #050506;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    #tvChartContainer {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 仿 TV 截圖2右下角「折線/K線切換小方鈕」 */
+    .chart-mode-toggle {
+      position: absolute;
+      right: 54px;
+      bottom: 34px;
+      z-index: 10;
+      background: rgba(24, 24, 27, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    .chart-mode-toggle:active { transform: scale(0.94); }
+
+    .timeframe-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 0 14px;
+    }
+    .tf-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .tf-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .tf-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    /* 仿 TV 截圖1「關鍵數據點」圓角黑卡 */
+    .key-stats-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .ks-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .ks-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+    .ks-row:last-child { border-bottom: none; }
+    .ks-label { color: var(--text-muted); }
+    .ks-val { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+
+    /* ============== TAB 3: 積木二預留艙 ============== */
+    .placeholder-card {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 20px;
+      padding: 28px 20px;
+      margin-top: 20px;
+      text-align: center;
+    }
+    .placeholder-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .placeholder-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ============== 底部毛玻璃懸浮膠囊導航列 ============== */
+    .floating-nav-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(12px + var(--safe-bottom));
+      display: flex;
+      justify-content: center;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .floating-nav {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+    }
+
+    .nav-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .nav-pill.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+
+    /* ============== 彈窗 (補登 & 設定) ============== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: #141416;
+      border-top: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 20px calc(24px + var(--safe-bottom));
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 14px;
+    }
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-select {
+      width: 100%;
+      background: #09090b;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .seg-row {
+      display: flex;
+      gap: 8px;
+    }
+    .seg-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #09090b;
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active-black {
+      background: #27272a;
+      color: #fff;
+      border-color: #fff;
+    }
+    .seg-btn.active-white {
+      background: #f4f4f5;
+      color: #000;
+      border-color: #fff;
+    }
+
+    .primary-cta {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: #ffffff;
+      color: #000000;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .danger-cta {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(230, 57, 70, 0.45);
+      background: rgba(230, 57, 70, 0.12);
+      color: #ff8a93;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .secondary-cta {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 48px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(28, 28, 30, 0.95);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部狀態與週點陣 -->
+    <header class="top-bar">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span>焫塔爐 ⓐ</span>
+      </div>
+      <div class="week-dots" id="weekDots"></div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="設定">⚙</button>
+    </header>
+
+    <!-- 主分頁內容 -->
+    <main class="views-container">
+      <!-- TAB 1: 即時打點首頁 -->
+      <section id="view-tap" class="view-pane active">
+        <div class="tab1-layout">
+          <!-- 上半部：今日即時大盤 -->
+          <div class="live-ticker-card">
+            <div class="live-header">
+              <div>
+                <div class="live-index-label">今日內在總指數（基準 0.0）</div>
+                <div class="live-index-row">
+                  <div class="live-index-num" id="liveIndexNum">0.0</div>
+                  <div class="live-delta" id="liveDeltaText">較開盤 +0.0</div>
+                </div>
+              </div>
+              <div class="idiom-pill" id="liveIdiomPill">量縮平盤</div>
+            </div>
+            <svg class="intraday-svg-wrap" id="intradaySvg" viewBox="0 0 320 92" preserveAspectRatio="none"></svg>
+            <div class="live-sub-strip">
+              <span id="liveVolText">今日震盪 0 次</span>
+              <span id="liveHalfLifeText">修復半衰期：--</span>
+            </div>
+          </div>
+
+          <!-- 下半部：黃金拇指打點舞台 -->
+          <div class="tap-arena" id="tapArena">
+            <canvas class="ripple-canvas" id="rippleCanvas"></canvas>
+            <div class="arena-hint" id="arenaHint">輕點秒記 · 長按半衰期漣漪消磁</div>
+            <div class="bw-pair">
+              <div class="bw-btn black-btn" id="btnBlack" role="button" tabindex="0">
+                <div class="bw-title">黑</div>
+                <div class="bw-sub">廢熱 · 偏離</div>
+              </div>
+              <div class="bw-btn white-btn" id="btnWhite" role="button" tabindex="0">
+                <div class="bw-title">白</div>
+                <div class="bw-sub">自洽 · 拉回</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部快捷操作列 -->
+          <div class="quick-footer-actions">
+            <div class="last-tap-badge" id="lastTapBadge">尚無今日紀錄</div>
+            <div style="display:flex; gap:6px;">
+              <button class="subtle-chip-btn" id="retagLastBtn" style="display:none;">補標對象</button>
+              <button class="subtle-chip-btn" id="openBackfillBtn">+ 補登</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 看盤大盤與個股 (TradingView 風格) -->
+      <section id="view-market" class="view-pane">
+        <!-- 視圖 A: 清單 -->
+        <div id="tvListView" class="tv-list-view">
+          <div class="tv-section-label">大盤基準</div>
+          <div class="watchlist-card" id="watchlistIndex"></div>
+
+          <div class="tv-section-label">八大維度個股（點擊查看 K 線）</div>
+          <div class="watchlist-card" id="watchlistDims"></div>
+        </div>
+
+        <!-- 視圖 B: 單一標的 K 線詳情 -->
+        <div id="tvDetailView" class="tv-detail-view">
+          <div class="detail-top-nav">
+            <button class="back-pill" id="backToListBtn">← 觀察清單</button>
+            <span style="font-size:11px; color:var(--text-muted);" id="detailModeBadge">面積折線模式</span>
+          </div>
+
+          <div class="dim-switcher-scroll" id="detailDimSwitcher"></div>
+
+          <div class="detail-price-header">
+            <div class="detail-title-row">
+              <span class="detail-symbol" id="detailSymbol">SELF-IDX • 內在總大盤</span>
+              <span class="idiom-pill" id="detailHeaderIdiom">--</span>
+            </div>
+            <div class="detail-big-val" id="detailBigVal">0.00</div>
+            <div class="detail-idiom-banner" id="detailIdiomDesc">計算中...</div>
+          </div>
+
+          <div class="ohlc-readout" id="ohlcReadout">
+            <span>開=<strong>--</strong></span>
+            <span>高=<strong>--</strong></span>
+            <span>低=<strong>--</strong></span>
+            <span>收=<strong>--</strong></span>
+            <span>量=<strong>--</strong></span>
+          </div>
+
+          <div class="tv-chart-box">
+            <div id="tvChartContainer"></div>
+            <button class="chart-mode-toggle" id="chartModeToggle">🕯️ 切換 K 線</button>
+          </div>
+
+          <div class="timeframe-row">
+            <div class="tf-pills" id="tfPills">
+              <button class="tf-btn" data-range="7">7天</button>
+              <button class="tf-btn active" data-range="14">14天</button>
+              <button class="tf-btn" data-range="30">1月</button>
+              <button class="tf-btn" data-range="999">全部</button>
+            </div>
+            <span style="font-size:11px; color:var(--text-dim);">安全帶 ±2.0 · 金線 MA7</span>
+          </div>
+
+          <!-- 仿 TV 截圖1 關鍵數據點黑卡 -->
+          <div class="key-stats-card">
+            <div class="ks-title">關鍵數據點</div>
+            <div class="ks-row">
+              <span class="ks-label">今日震盪次數（成交量）</span>
+              <span class="ks-val" id="ksVolume">--</span>
+            </div>
+            <div class="ks-row">
+              <span class="ks-label">平均止跌修復期（半衰期）</span>
+              <span class="ks-val" id="ksHalfLife">--</span>
+            </div>
+            <div class="ks-row">
+              <span class="ks-label">前一次收盤基準</span>
+              <span class="ks-val" id="ksPrevClose">--</span>
+            </div>
+            <div class="ks-row">
+              <span class="ks-label">今日波動範圍</span>
+              <span class="ks-val" id="ksRange">--</span>
+            </div>
+            <div class="ks-row">
+              <span class="ks-label">7日均線（信任趨勢）</span>
+              <span class="ks-val" id="ksMA7">--</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 積木二預留艙 -->
+      <section id="view-post" class="view-pane">
+        <div class="placeholder-card">
+          <div style="font-size:28px; margin-bottom:10px;">⬡</div>
+          <h3>盤後結算艙（積木二預留）</h3>
+          <p>
+            本區將於下一個積木接上：<br>
+            1. <strong>八維受力多邊形面積</strong>（取代繁瑣填表的手指拉扯結算）<br>
+            2. <strong>「?」事實解剖刀</strong>（撕去腦補劇本化為中性 ?，同步收斂當日 K 線下影線）<br><br>
+            請先與老大體驗「打點首頁」與「看盤圖表」的手感！
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部毛玻璃懸浮膠囊導航列 -->
+    <nav class="floating-nav-wrap">
+      <div class="floating-nav">
+        <button class="nav-pill active" data-tab="tap">◉ 打點</button>
+        <button class="nav-pill" data-tab="market">📈 看盤</button>
+        <button class="nav-pill" data-tab="post">⬡ 盤後</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 八維快速同心圓盤 Overlay -->
+  <div class="dim-bloom-overlay" id="dimBloomOverlay">
+    <div class="bloom-title" id="bloomTapSummary">已記錄：黑 (-1.0)</div>
+    <div class="bloom-sub">這股震盪與哪一面有關？</div>
+    <div class="concentric-ring" id="concentricRing">
+      <button class="ring-center-skip" id="bloomSkipBtn">先略過<br><small>算入大盤</small></button>
+    </div>
+    <div class="bloom-timer-bar"><div class="bloom-timer-fill" id="bloomTimerFill"></div></div>
+  </div>
+
+  <!-- 補登 Modal -->
+  <div class="modal-backdrop" id="backfillModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span>補登打點紀錄</span>
+        <button class="icon-btn" id="closeBackfillBtn">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">極性</label>
+        <div class="seg-row">
+          <button class="seg-btn active-black" id="bfBlackBtn">黑（廢熱／偏離）</button>
+          <button class="seg-btn" id="bfWhiteBtn">白（自洽／拉回）</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">日期與時間</label>
+        <input type="datetime-local" class="form-input" id="bfDatetime" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">震盪振幅：<span id="bfAmpDisplay">1.5</span></label>
+        <input type="range" min="1" max="5" step="0.5" value="1.5" id="bfAmp" style="width:100%; accent-color:#ffffff;" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">對象維度（可選）</label>
+        <select class="form-select" id="bfDim"></select>
+      </div>
+      <button class="primary-cta" id="saveBackfillBtn">寫入盤面</button>
+    </div>
+  </div>
+
+  <!-- 設定與數據管理 Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span>反應爐測試管理</span>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); line-height:1.55; margin-top:0;">
+        目前為【積木一】純本地運行測試版。首次打開已預載 14 天模擬盤面供你與老大體驗 K 線與股票語言；準備正式記錄時可隨時清空。
+      </p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+        <button class="secondary-cta" id="loadDemoBtn">重新載入 14 天模擬盤面數據</button>
+        <button class="secondary-cta" id="exportJsonBtn">匯出目前紀錄（JSON 備份）</button>
+        <button class="danger-cta" id="clearAllBtn">清空所有數據（從今日 0.0 開始）</button>
+      </div>
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); font-size:11px; color:var(--text-dim);">
+        預告：Google Sheet 試算表同步接口將於【積木三】啟用，屆時可無痛匯入現有本地紀錄。
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================
+    // 1. 基礎常數與八大維度定義 (依小大定案：選項 A)
+    // =========================================================
+    const STORAGE_KEY = 'star_new_reactor_v1_events';
+    const DIMENSIONS = [
+      { id: 'self',   name: '我自', code: 'SELF', sub: '自我狀態', icon: '自' },
+      { id: 'father', name: '我爸', code: 'FATH', sub: '父輩張力', icon: '爸' },
+      { id: 'mother', name: '我媽', code: 'MOTH', sub: '母輩因循', icon: '媽' },
+      { id: 'son',    name: '我子', code: 'SON',  sub: '子嗣映射', icon: '子' },
+      { id: 'daug',   name: '我女', code: 'DAUG', sub: '女嗣反省', icon: '女' },
+      { id: 'sibl',   name: '手足', code: 'SIBL', sub: '同胞牽連', icon: '手' },
+      { id: 'love',   name: '伴侶', code: 'LOVE', sub: '親密情感', icon: '伴' },
+      { id: 'ext',    name: '外界', code: 'EXT',  sub: '職場世道', icon: '外' }
+    ];
+
+    let events = [];
+    let currentTab = 'tap';
+    let currentDetailTarget = 'ALL'; // 'ALL' 或 DIMENSIONS id
+    let chartMode = 'area'; // 'area' | 'candle'
+    let chartRangeDays = 14;
+    let tvChart = null;
+    let bloomTimer = null;
+    let lastAddedEventId = null;
+
+    // =========================================================
+    // 2. 工具函式：日期、Toast、儲存與 14 天模擬盤面生成
+    // =========================================================
+    function toDateStr(ts) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function toTimeStr(ts) {
+      const d = new Date(ts);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function saveEvents() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    }
+
+    function generateDemoData() {
+      const now = new Date();
+      const demo = [];
+      const add = (daysAgo, hour, min, polarity, amp, dim) => {
+        const d = new Date(now);
+        d.setDate(d.getDate() - daysAgo);
+        d.setHours(hour, min, 0, 0);
+        demo.push({
+          id: `demo_${daysAgo}_${hour}_${min}_${Math.random().toString(36).slice(2, 6)}`,
+          ts: d.getTime(),
+          polarity,
+          amp,
+          dim
+        });
+      };
+
+      // 刻意設計經典股市型態供第一天體驗：
+      // 1) 「我爸」呈現開高走低；「外界」爆量洗盤；「伴侶」量縮價穩；「我自」長下影線止跌
+      for (let i = 13; i >= 1; i--) {
+        // 我自：偶爾深跌但當晚拉回（長下影線）
+        if (i % 3 === 0) {
+          add(i, 10, 20, 'black', 2.8, 'self');
+          add(i, 21, 10, 'white', 2.5, 'self');
+        } else {
+          add(i, 14, 0, 'white', 1.0, 'self');
+        }
+
+        // 我爸：前幾天平穩，近 5 天開高走低
+        if (i >= 8) {
+          add(i, 11, 0, 'white', 1.2, 'father');
+        } else {
+          add(i, 12, 30, 'black', 1.8, 'father');
+          if (i <= 3) add(i, 19, 40, 'black', 1.5, 'father');
+        }
+
+        // 外界：高頻爆量洗盤
+        if (i % 2 === 1) {
+          add(i, 9, 30, 'black', 1.5, 'ext');
+          add(i, 11, 15, 'white', 1.2, 'ext');
+          add(i, 15, 10, 'black', 2.0, 'ext');
+          add(i, 17, 45, 'white', 1.8, 'ext');
+        }
+
+        // 伴侶：量縮價穩
+        if (i % 4 === 0) add(i, 20, 0, 'white', 1.0, 'love');
+
+        // 其他維度零星真實波動
+        if (i === 10 || i === 5) add(i, 16, 20, 'black', 1.5, 'mother');
+        if (i === 6) { add(i, 13, 0, 'black', 2.2, 'son'); add(i, 20, 30, 'white', 2.0, 'son'); }
+        if (i === 4) add(i, 18, 0, 'white', 1.2, 'daug');
+        if (i === 9) add(i, 15, 30, 'black', 1.5, 'sibl');
+      }
+
+      // 今天早上也補兩筆小波動作為今日即時線展示
+      if (now.getHours() >= 10) add(0, 9, 15, 'black', 1.5, 'ext');
+      if (now.getHours() >= 12) add(0, 11, 40, 'white', 1.2, 'self');
+
+      demo.sort((a, b) => a.ts - b.ts);
+      return demo;
+    }
+
+    function loadEvents() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        events = generateDemoData();
+        saveEvents();
+      } else {
+        try {
+          events = JSON.parse(raw) || [];
+        } catch {
+          events = [];
+        }
+      }
+      events.sort((a, b) => a.ts - b.ts);
+    }
+
+    // =========================================================
+    // 3. 內在股市純化數學引擎 (OHLC + MA7 + 半衰期 + 股票語言)
+    // =========================================================
+    function buildDailySeries(dimFilter = 'ALL', minDays = 14) {
+      const filtered = dimFilter === 'ALL'
+        ? events
+        : events.filter(e => e.dim === dimFilter);
+
+      const todayStr = toDateStr(Date.now());
+      const byDay = {};
+      filtered.forEach(e => {
+        const ds = toDateStr(e.ts);
+        if (!byDay[ds]) byDay[ds] = [];
+        byDay[ds].push(e);
+      });
+
+      // 決定起始日（至少覆蓋近 minDays 天）
+      let startDate = new Date();
+      startDate.setDate(startDate.getDate() - (minDays - 1));
+      if (filtered.length > 0) {
+        const firstD = new Date(filtered[0].ts);
+        if (firstD < startDate) startDate = firstD;
+      }
+      startDate.setHours(0, 0, 0, 0);
+
+      const endDate = new Date();
+      endDate.setHours(0, 0, 0, 0);
+
+      const bars = [];
+      let prevClose = 0.0;
+
+      for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+        const ds = toDateStr(d.getTime());
+        const dayEvents = (byDay[ds] || []).sort((a, b) => a.ts - b.ts);
+
+        // 開盤價承接昨日收盤 50% 餘溫
+        const open = Number((prevClose * 0.5).toFixed(2));
+        let curr = open;
+        let high = open;
+        let low = open;
+
+        const intradayPoints = [{ ts: d.getTime() + 8 * 3600000, val: open, label: '開盤' }];
+
+        dayEvents.forEach(ev => {
+          const delta = ev.polarity === 'white' ? ev.amp : -ev.amp;
+          // 柔和壓縮避免極端飛出 [-10, +10]
+          curr = Math.max(-10, Math.min(10, curr + delta));
+          if (curr > high) high = curr;
+          if (curr < low) low = curr;
+          intradayPoints.push({ ts: ev.ts, val: Number(curr.toFixed(2)), ev });
+        });
+
+        const close = Number(curr.toFixed(2));
+        bars.push({
+          time: ds,
+          open,
+          high: Number(high.toFixed(2)),
+          low: Number(low.toFixed(2)),
+          close,
+          volume: dayEvents.length,
+          intradayPoints
+        });
+        prevClose = close;
+      }
+
+      // 計算 7 日移動均線 (MA7)
+      bars.forEach((b, idx) => {
+        const slice = bars.slice(Math.max(0, idx - 6), idx + 1);
+        const avg = slice.reduce((acc, x) => acc + x.close, 0) / slice.length;
+        b.ma7 = Number(avg.toFixed(2));
+      });
+
+      return bars;
+    }
+
+    // 計算修復半衰期 (跌破 -1.2 後回到 >= -0.3 的平均耗時)
+    function calcHalfLifeHours(dimFilter = 'ALL') {
+      const filtered = (dimFilter === 'ALL' ? events : events.filter(e => e.dim === dimFilter))
+        .slice().sort((a, b) => a.ts - b.ts);
+      if (filtered.length < 2) return null;
+
+      let curr = 0;
+      let lastTs = null;
+      let troughStart = null;
+      const recoveries = [];
+
+      filtered.forEach(ev => {
+        if (lastTs && toDateStr(ev.ts) !== toDateStr(lastTs)) {
+          curr *= 0.5;
+          // 隔夜自然平緩歸零也算修復一半，若大於 -0.3 結算修復
+          if (troughStart !== null && curr >= -0.3) {
+            recoveries.push((ev.ts - troughStart) / 3600000);
+            troughStart = null;
+          }
+        }
+        curr += ev.polarity === 'white' ? ev.amp : -ev.amp;
+        curr = Math.max(-10, Math.min(10, curr));
+
+        if (curr <= -1.2 && troughStart === null) {
+          troughStart = ev.ts;
+        } else if (curr >= -0.3 && troughStart !== null) {
+          const hrs = Math.max(0.2, (ev.ts - troughStart) / 3600000);
+          recoveries.push(hrs);
+          troughStart = null;
+        }
+        lastTs = ev.ts;
+      });
+
+      if (recoveries.length === 0) return null;
+      const avg = recoveries.reduce((a, b) => a + b, 0) / recoveries.length;
+      return Number(avg.toFixed(1));
+    }
+
+    // 【股票語言引擎】依幾何線型與量能自動產生直白標籤
+    function evaluateStockIdiom(bars, name = '大盤') {
+      if (!bars || bars.length === 0) {
+        return { tag: '等待開盤', tone: 'neutral', sentence: `【${name}】尚未有波動紀錄，保持真空觀察。` };
+      }
+      const today = bars[bars.length - 1];
+      const recent5 = bars.slice(-5);
+      const avgRecent = recent5.reduce((s, b) => s + b.close, 0) / recent5.length;
+      const maxRange = today.high - today.low;
+      const lowerWick = Math.min(today.open, today.close) - today.low;
+      const upperWick = today.high - Math.max(today.open, today.close);
+
+      // 多日趨勢判斷優先（若今日無打點或近5日特徵明顯）
+      if (today.volume === 0) {
+        if (recent5.length >= 4 && recent5[0].close >= -0.3 && today.close <= -1.2) {
+          return { tag: '開高走低', tone: 'neg', sentence: `近幾日【${name}】呈現開高走低，留意基準下方拉扯。` };
+        }
+        if (Math.abs(today.close) <= 0.6 && Math.abs(avgRecent) <= 0.6) {
+          return { tag: '無量橫盤', tone: 'calm', sentence: `【${name}】目前量縮橫盤於中軸附近，節奏穩健。` };
+        }
+        return { tag: '量縮整理', tone: 'neutral', sentence: `今日【${name}】尚未出現明顯打點波動。` };
+      }
+
+      if (today.close > 2.0) {
+        return { tag: '正乖離過熱', tone: 'neg', sentence: `【${name}】向上突破 +2.0 安全通道，留意過度亢奮乖離。` };
+      }
+      if (today.volume >= 4 && Math.abs(today.close - today.open) < 0.8 && maxRange >= 2.0) {
+        return { tag: '爆量洗盤', tone: 'neg', sentence: `今日【${name}】爆量多空交戰（${today.volume}次），內耗拉扯劇烈。` };
+      }
+      if (lowerWick >= 1.4 && today.close >= today.open - 0.3) {
+        return { tag: '長下影線止跌', tone: 'calm', sentence: `今日【${name}】盤中雖見下殺，但已拉出長下影線收復基準。` };
+      }
+      if (today.close - today.open <= -1.5) {
+        return { tag: '開高走低', tone: 'neg', sentence: `今日【${name}】呈現開高走低，廢熱壓過基準線。` };
+      }
+      if (today.open <= -1.2 && today.close >= 0) {
+        return { tag: '破底翻', tone: 'calm', sentence: `【${name}】從低檔強勢翻揚收復平盤，自洽力道明確。` };
+      }
+      if (upperWick >= 1.4 && lowerWick >= 1.4) {
+        return { tag: '劇烈十字星', tone: 'neg', sentence: `今日【${name}】上下影線拉扯巨大，擺盪幅度明顯。` };
+      }
+      if (today.volume <= 2 && Math.abs(today.close) <= 1.5) {
+        return { tag: '量縮價穩', tone: 'calm', sentence: `今日【${name}】量縮價穩，處於 ±2.0 自洽黃金通道內。` };
+      }
+      if (today.close > today.open) {
+        return { tag: '溫和回穩', tone: 'calm', sentence: `今日【${name}】重心逐步往基準中軸靠攏。` };
+      }
+      return { tag: '震盪整理', tone: 'neutral', sentence: `今日【${name}】於區間內小幅整理中。` };
+    }
+
+    // =========================================================
+    // 4. 渲染頂部週點陣 & Tab 1 即時走勢與打點台
+    // =========================================================
+    function renderWeekDots() {
+      const container = document.getElementById('weekDots');
+      const labels = ['日', '一', '二', '三', '四', '五', '六'];
+      const now = new Date();
+      let html = '';
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        const ds = toDateStr(d.getTime());
+        const dayEvs = events.filter(e => toDateStr(e.ts) === ds);
+        let cls = 'w-dot';
+        if (i === 0) cls += ' today';
+        if (dayEvs.length > 0) {
+          const blacks = dayEvs.filter(e => e.polarity === 'black').length;
+          const whites = dayEvs.length - blacks;
+          cls += whites >= blacks ? ' has-white' : ' has-black';
+        }
+        html += `<div class="w-dot-wrap"><span class="w-label">${labels[d.getDay()]}</span><span class="${cls}"></span></div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderTab1Live() {
+      const bars = buildDailySeries('ALL', 14);
+      const today = bars[bars.length - 1];
+      const idiom = evaluateStockIdiom(bars, '大盤');
+
+      document.getElementById('liveIndexNum').textContent = (today.close >= 0 ? '+' : '') + today.close.toFixed(1);
+      const delta = today.close - today.open;
+      document.getElementById('liveDeltaText').textContent = `較開盤 ${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`;
+
+      const pill = document.getElementById('liveIdiomPill');
+      pill.textContent = idiom.tag;
+      pill.className = 'idiom-pill' + (idiom.tone === 'neg' ? ' alert' : '');
+
+      document.getElementById('liveVolText').textContent = `今日震盪 ${today.volume} 次`;
+      const hl = calcHalfLifeHours('ALL');
+      document.getElementById('liveHalfLifeText').textContent = hl !== null ? `平均修復：${hl} 小時` : '平均修復：平穩無深跌';
+
+      // 繪製即時盤中 SVG 折線圖（含 0.0 中軸與 ±2.0 安全通道帶）
+      const svg = document.getElementById('intradaySvg');
+      const pts = today.intradayPoints;
+      const W = 320, H = 92;
+      const minY = -6, maxY = 6;
+      const yOf = val => {
+        const clamped = Math.max(minY, Math.min(maxY, val));
+        return H - ((clamped - minY) / (maxY - minY)) * (H - 12) - 6;
+      };
+
+      const bandTop = yOf(2.0);
+      const bandBottom = yOf(-2.0);
+      const zeroY = yOf(0.0);
+
+      let pathD = '';
+      let areaD = '';
+      const coords = pts.map((p, idx) => {
+        const x = pts.length === 1 ? W * 0.15 : 14 + (idx / Math.max(1, pts.length - 1)) * (W - 28);
+        const y = yOf(p.val);
+        return { x, y, p };
+      });
+
+      if (coords.length > 0) {
+        pathD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+        const last = coords[coords.length - 1];
+        const first = coords[0];
+        areaD = `${pathD} L ${last.x.toFixed(1)} ${zeroY.toFixed(1)} L ${first.x.toFixed(1)} ${zeroY.toFixed(1)} Z`;
+      }
+
+      const lastPt = coords[coords.length - 1] || { x: 14, y: zeroY };
+      const strokeColor = today.close < -1.5 ? '#e63946' : '#f4f4f5';
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="intraGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <!-- ±2.0 安全通道帶 -->
+        <rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${(bandBottom - bandTop).toFixed(1)}" fill="rgba(255,255,255,0.035)" />
+        <!-- 0.0 基準虛線 -->
+        <line x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.18)" stroke-dasharray="3 4" stroke-width="1" />
+        <text x="4" y="${(zeroY - 3).toFixed(1)}" fill="rgba(255,255,255,0.35)" font-size="9">0.0</text>
+        ${coords.length > 1 ? `<path d="${areaD}" fill="url(#intraGrad)" />` : ''}
+        <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        ${coords.map((c, idx) => idx === 0 ? '' : `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.6" fill="${c.p.ev && c.p.ev.polarity === 'black' ? '#27272a' : '#ffffff'}" stroke="${c.p.ev && c.p.ev.polarity === 'black' ? '#a1a1aa' : '#ffffff'}" stroke-width="1"/>`).join('')}
+        <circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.2" fill="${strokeColor}" />
+      `;
+
+      // 更新底部最近一筆資訊
+      const todayEvents = events.filter(e => toDateStr(e.ts) === toDateStr(Date.now()));
+      const badge = document.getElementById('lastTapBadge');
+      const retagBtn = document.getElementById('retagLastBtn');
+      if (todayEvents.length > 0) {
+        const latest = todayEvents[todayEvents.length - 1];
+        const dimObj = DIMENSIONS.find(d => d.id === latest.dim);
+        const dimLabel = dimObj ? dimObj.name : '未分類';
+        badge.textContent = `最近：${toTimeStr(latest.ts)} ${latest.polarity === 'black' ? '黑' : '白'}(${latest.amp.toFixed(1)}) · ${dimLabel}`;
+        lastAddedEventId = latest.id;
+        retagBtn.style.display = 'inline-flex';
+      } else {
+        badge.textContent = '今日尚無打點';
+        lastAddedEventId = null;
+        retagBtn.style.display = 'none';
+      }
+    }
+
+    // =========================================================
+    // 5. 半衰期漣漪 Canvas 與 黑/白雙極觸控手勢
+    // =========================================================
+    const rippleCanvas = document.getElementById('rippleCanvas');
+    const rCtx = rippleCanvas.getContext('2d');
+    let activeHold = null; // { btnEl, polarity, startTs, cx, cy, ripples: [] }
+    let flashAnim = null;  // { cx, cy, startTs, isBlack }
+    let animFrameId = null;
+
+    function resizeRippleCanvas() {
+      const rect = rippleCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      rippleCanvas.width = rect.width * dpr;
+      rippleCanvas.height = rect.height * dpr;
+      rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderRippleLoop() {
+      const rect = rippleCanvas.getBoundingClientRect();
+      const W = rect.width, H = rect.height;
+      rCtx.clearRect(0, 0, W, H);
+      const now = performance.now();
+      let keepRunning = false;
+
+      if (activeHold) {
+        keepRunning = true;
+        const elapsedSec = (now - activeHold.startTs) / 1000;
+        const arenaHint = document.getElementById('arenaHint');
+
+        // 每 0.85 秒發射一道半衰期擴散漣漪
+        if (activeHold.ripples.length === 0 || (now - activeHold.lastSpawn) > 850) {
+          activeHold.ripples.push({ born: now });
+          activeHold.lastSpawn = now;
+        }
+
+        const maxR = Math.max(W, H) * 0.62;
+        activeHold.ripples.forEach(rp => {
+          const age = (now - rp.born) / 1000;
+          // 半衰期漸近公式：永遠只推進剩餘空間的一半，保留無限尺度感
+          const progress = 1 - Math.pow(0.5, age / 1.9);
+          const radius = 56 + progress * maxR;
+          const alpha = Math.max(0, 0.52 * (1 - progress));
+          rCtx.beginPath();
+          rCtx.arc(activeHold.cx, activeHold.cy, radius, 0, Math.PI * 2);
+          rCtx.strokeStyle = activeHold.polarity === 'black'
+            ? `rgba(255, 255, 255, ${alpha})`
+            : `rgba(255, 255, 255, ${alpha * 1.25})`;
+          rCtx.lineWidth = 1.6;
+          rCtx.stroke();
+        });
+
+        // 呼吸提示引導 (每4秒節律)
+        if (elapsedSec > 0.35) {
+          const phase = Math.floor(elapsedSec / 4) % 2 === 0 ? '緩慢吸氣 · 稀釋中' : '緩慢吐氣 · 鬆手成光';
+          const ampPreview = Math.min(5.0, 1.0 + elapsedSec * 0.55).toFixed(1);
+          arenaHint.textContent = `${phase} (振幅 ${ampPreview})`;
+        }
+      }
+
+      // 放手瞬間「大放光明」收斂光暈
+      if (flashAnim) {
+        const age = (now - flashAnim.startTs) / 1000;
+        if (age < 0.75) {
+          keepRunning = true;
+          const p = age / 0.75;
+          const r = 64 + Math.sin(p * Math.PI * 0.5) * 140;
+          const alpha = (1 - p) * 0.85;
+          const grad = rCtx.createRadialGradient(flashAnim.cx, flashAnim.cy, 4, flashAnim.cx, flashAnim.cy, r);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+          grad.addColorStop(0.5, `rgba(244, 244, 245, ${alpha * 0.45})`);
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          rCtx.fillStyle = grad;
+          rCtx.beginPath();
+          rCtx.arc(flashAnim.cx, flashAnim.cy, r, 0, Math.PI * 2);
+          rCtx.fill();
+        } else {
+          flashAnim = null;
+        }
+      }
+
+      if (keepRunning) {
+        animFrameId = requestAnimationFrame(renderRippleLoop);
+      } else {
+        animFrameId = null;
+      }
+    }
+
+    function bindBWButton(btnEl, polarity) {
+      btnEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        resizeRippleCanvas();
+        const cRect = rippleCanvas.getBoundingClientRect();
+        const bRect = btnEl.getBoundingClientRect();
+        const cx = (bRect.left + bRect.width / 2) - cRect.left;
+        const cy = (bRect.top + bRect.height / 2) - cRect.top;
+
+        btnEl.classList.add('is-holding');
+        if (navigator.vibrate) navigator.vibrate(10);
+
+        activeHold = {
+          btnEl,
+          polarity,
+          startTs: performance.now(),
+          lastSpawn: 0,
+          cx,
+          cy,
+          ripples: []
+        };
+        if (!animFrameId) animFrameId = requestAnimationFrame(renderRippleLoop);
+      });
+
+      const finishHold = (cancelled = false) => {
+        if (!activeHold || activeHold.polarity !== polarity) return;
+        const elapsedSec = (performance.now() - activeHold.startTs) / 1000;
+        btnEl.classList.remove('is-holding');
+        document.getElementById('arenaHint').textContent = '輕點秒記 · 長按半衰期漣漪消磁';
+
+        const cx = activeHold.cx;
+        const cy = activeHold.cy;
+        activeHold = null;
+
+        if (cancelled) return;
+
+        // 振幅計算：短按(<0.35s)記 1.0；長按依時長線性累積至 5.0
+        const amp = elapsedSec < 0.35 ? 1.0 : Number(Math.min(5.0, 1.0 + elapsedSec * 0.55).toFixed(1));
+
+        if (elapsedSec >= 0.35) {
+          flashAnim = { cx, cy, startTs: performance.now() };
+          if (!animFrameId) animFrameId = requestAnimationFrame(renderRippleLoop);
+          if (navigator.vibrate) navigator.vibrate([15, 30, 20]);
+        }
+
+        recordTap(polarity, amp);
+      };
+
+      btnEl.addEventListener('pointerup', () => finishHold(false));
+      btnEl.addEventListener('pointercancel', () => finishHold(true));
+      btnEl.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    function recordTap(polarity, amp) {
+      const ev = {
+        id: `ev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        ts: Date.now(),
+        polarity,
+        amp,
+        dim: null
+      };
+      events.push(ev);
+      saveEvents();
+      renderWeekDots();
+      renderTab1Live();
+      openBloomSelector(ev);
+    }
+
+    // =========================================================
+    // 6. 八維快速同心圓盤 (點完浮現，3.5 秒未選自動靜默淡出)
+    // =========================================================
+    function initConcentricRing() {
+      const ring = document.getElementById('concentricRing');
+      const radius = 112;
+      DIMENSIONS.forEach((dim, idx) => {
+        const angle = (idx / DIMENSIONS.length) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        const btn = document.createElement('button');
+        btn.className = 'ring-node';
+        btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        btn.innerHTML = `<span>${dim.name}</span><small>${dim.code}</small>`;
+        btn.addEventListener('click', () => assignDimToEvent(dim.id));
+        ring.appendChild(btn);
+      });
+    }
+
+    let pendingBloomEventId = null;
+
+    function openBloomSelector(ev) {
+      pendingBloomEventId = ev.id;
+      const overlay = document.getElementById('dimBloomOverlay');
+      const sign = ev.polarity === 'black' ? '-' : '+';
+      document.getElementById('bloomTapSummary').textContent =
+        `已記錄：${ev.polarity === 'black' ? '黑' : '白'} (${sign}${ev.amp.toFixed(1)})`;
+
+      overlay.classList.add('show');
+
+      const fill = document.getElementById('bloomTimerFill');
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(1)';
+      requestAnimationFrame(() => {
+        fill.style.transition = 'transform 3.8s linear';
+        fill.style.transform = 'scaleX(0)';
+      });
+
+      clearTimeout(bloomTimer);
+      bloomTimer = setTimeout(() => {
+        closeBloomSelector();
+      }, 3800);
+    }
+
+    function assignDimToEvent(dimId) {
+      if (!pendingBloomEventId) return;
+      const ev = events.find(e => e.id === pendingBloomEventId);
+      if (ev) {
+        ev.dim = dimId;
+        saveEvents();
+        renderTab1Live();
+        const dName = DIMENSIONS.find(d => d.id === dimId)?.name || '';
+        showToast(`已歸因於【${dName}】`);
+      }
+      closeBloomSelector();
+    }
+
+    function closeBloomSelector() {
+      clearTimeout(bloomTimer);
+      pendingBloomEventId = null;
+      document.getElementById('dimBloomOverlay').classList.remove('show');
+    }
+
+    // =========================================================
+    // 7. TAB 2: TradingView 觀察清單 & Lightweight Charts 詳情
+    // =========================================================
+    function miniSparkSvg(bars) {
+      const slice = bars.slice(-10);
+      if (slice.length === 0) return '';
+      const vals = slice.map(b => b.close);
+      const min = Math.min(...vals, -1);
+      const max = Math.max(...vals, 1);
+      const W = 74, H = 28;
+      const pts = slice.map((b, i) => {
+        const x = (i / Math.max(1, slice.length - 1)) * (W - 4) + 2;
+        const y = H - ((b.close - min) / (max - min || 1)) * (H - 6) - 3;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const last = slice[slice.length - 1].close;
+      const col = last < -1.0 ? '#e63946' : '#e4e4e7';
+      return `<svg class="wl-spark" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" /></svg>`;
+    }
+
+    function renderWatchlist() {
+      const indexContainer = document.getElementById('watchlistIndex');
+      const dimsContainer = document.getElementById('watchlistDims');
+
+      const indexBars = buildDailySeries('ALL', 14);
+      const indexToday = indexBars[indexBars.length - 1];
+      const indexIdiom = evaluateStockIdiom(indexBars, '個人大盤');
+
+      indexContainer.innerHTML = buildWatchlistRowHtml({
+        id: 'ALL',
+        icon: '總',
+        isIndex: true,
+        name: '個人大盤',
+        code: 'SELF-IDX',
+        sub: '全體內在波動總和',
+        bars: indexBars,
+        val: indexToday.close,
+        idiom: indexIdiom
+      });
+
+      dimsContainer.innerHTML = DIMENSIONS.map(dim => {
+        const bars = buildDailySeries(dim.id, 14);
+        const today = bars[bars.length - 1];
+        const idiom = evaluateStockIdiom(bars, dim.name);
+        return buildWatchlistRowHtml({
+          id: dim.id,
+          icon: dim.icon,
+          isIndex: false,
+          name: dim.name,
+          code: dim.code,
+          sub: dim.sub,
+          bars,
+          val: today.close,
+          idiom
+        });
+      }).join('');
+
+      document.querySelectorAll('.wl-row').forEach(row => {
+        row.addEventListener('click', () => openDetailView(row.dataset.target));
+      });
+    }
+
+    function buildWatchlistRowHtml({ id, icon, isIndex, name, code, sub, bars, val, idiom }) {
+      const badgeCls = idiom.tone === 'neg' ? 'neg' : (idiom.tone === 'calm' ? 'calm' : '');
+      const valStr = (val >= 0 ? '+' : '') + val.toFixed(2);
+      return `
+        <div class="wl-row" data-target="${id}">
+          <div class="wl-icon ${isIndex ? 'is-index' : ''}">${icon}</div>
+          <div class="wl-meta">
+            <div class="wl-code-row">
+              <span class="wl-name">${name}</span>
+              <span class="wl-tag-d">D</span>
+            </div>
+            <div class="wl-sub">${code} · ${sub}</div>
+          </div>
+          ${miniSparkSvg(bars)}
+          <div class="wl-right">
+            <div class="wl-val">${valStr}</div>
+            <span class="wl-idiom ${badgeCls}">${idiom.tag}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function openDetailView(targetId) {
+      currentDetailTarget = targetId;
+      document.getElementById('tvListView').classList.add('hidden');
+      document.getElementById('tvDetailView').classList.add('active');
+      renderDetailSwitcher();
+      renderDetailChartAndStats();
+    }
+
+    function closeDetailView() {
+      document.getElementById('tvDetailView').classList.remove('active');
+      document.getElementById('tvListView').classList.remove('hidden');
+      renderWatchlist();
+    }
+
+    function renderDetailSwitcher() {
+      const box = document.getElementById('detailDimSwitcher');
+      const items = [{ id: 'ALL', name: '個人大盤' }, ...DIMENSIONS.map(d => ({ id: d.id, name: d.name }))];
+      box.innerHTML = items.map(it =>
+        `<button class="dim-chip ${it.id === currentDetailTarget ? 'active' : ''}" data-dim="${it.id}">${it.name}</button>`
+      ).join('');
+      box.querySelectorAll('.dim-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentDetailTarget = btn.dataset.dim;
+          renderDetailSwitcher();
+          renderDetailChartAndStats();
+        });
+      });
+    }
+
+    function renderDetailChartAndStats() {
+      const isAll = currentDetailTarget === 'ALL';
+      const dimObj = DIMENSIONS.find(d => d.id === currentDetailTarget);
+      const titleName = isAll ? '個人大盤' : dimObj.name;
+      const symbolText = isAll ? 'SELF-IDX • 內在總大盤' : `${dimObj.code} • ${dimObj.name}（${dimObj.sub}）`;
+
+      const allBars = buildDailySeries(currentDetailTarget, Math.max(14, chartRangeDays));
+      const displayBars = chartRangeDays >= 900 ? allBars : allBars.slice(-chartRangeDays);
+      const today = displayBars[displayBars.length - 1];
+      const prev = displayBars.length >= 2 ? displayBars[displayBars.length - 2] : today;
+      const idiom = evaluateStockIdiom(displayBars, titleName);
+
+      document.getElementById('detailSymbol').textContent = symbolText;
+      document.getElementById('detailBigVal').textContent = (today.close >= 0 ? '+' : '') + today.close.toFixed(2);
+      const pill = document.getElementById('detailHeaderIdiom');
+      pill.textContent = idiom.tag;
+      pill.className = 'idiom-pill' + (idiom.tone === 'neg' ? ' alert' : '');
+      document.getElementById('detailIdiomDesc').textContent = idiom.sentence;
+
+      updateOhlcBar(today);
+
+      // 關鍵數據黑卡
+      document.getElementById('ksVolume').textContent = `${today.volume} 次`;
+      const hl = calcHalfLifeHours(currentDetailTarget);
+      document.getElementById('ksHalfLife').textContent = hl !== null ? `${hl} 小時` : '無深跌紀錄';
+      document.getElementById('ksPrevClose').textContent = (prev.close >= 0 ? '+' : '') + prev.close.toFixed(2);
+      document.getElementById('ksRange').textContent = `${today.low.toFixed(2)} — ${today.high.toFixed(2)}`;
+      document.getElementById('ksMA7').textContent = (today.ma7 >= 0 ? '+' : '') + today.ma7.toFixed(2);
+
+      // 切換鈕文案
+      document.getElementById('chartModeToggle').textContent = chartMode === 'area' ? '🕯️ 切換 K 線' : '📈 切換折線';
+      document.getElementById('detailModeBadge').textContent = chartMode === 'area' ? '面積折線模式' : '黑白始祖 K 線模式';
+
+      // 初始化或重繪 TradingView Lightweight Charts
+      const container = document.getElementById('tvChartContainer');
+      if (typeof window.LightweightCharts === 'undefined') {
+        container.innerHTML = '<div style="padding:24px;color:#8e8e93;font-size:13px;">無法載入 TradingView 圖表引擎，請確認網路連線。</div>';
+        return;
+      }
+
+      if (tvChart) {
+        tvChart.remove();
+        tvChart = null;
+      }
+
+      tvChart = LightweightCharts.createChart(container, {
+        width: container.clientWidth || 340,
+        height: container.clientHeight || 290,
+        layout: {
+          background: { type: 'solid', color: '#050506' },
+          textColor: '#8e8e93',
+          fontSize: 11
+        },
+        grid: {
+          vertLines: { color: 'rgba(255, 255, 255, 0.04)' },
+          horzLines: { color: 'rgba(255, 255, 255, 0.05)' }
+        },
+        crosshair: {
+          mode: LightweightCharts.CrosshairMode.Normal,
+          vertLine: { color: 'rgba(255, 255, 255, 0.28)', labelBackgroundColor: '#27272a' },
+          horzLine: { color: 'rgba(255, 255, 255, 0.28)', labelBackgroundColor: '#27272a' }
+        },
+        rightPriceScale: {
+          borderColor: 'rgba(255, 255, 255, 0.08)',
+          scaleMargins: { top: 0.12, bottom: 0.24 }
+        },
+        timeScale: {
+          borderColor: 'rgba(255, 255, 255, 0.08)',
+          timeVisible: false
+        }
+      });
+
+      let mainSeries;
+      if (chartMode === 'candle') {
+        // 回歸日本始祖「黑白 K 線」：白陽線 / 黑陰線
+        mainSeries = tvChart.addCandlestickSeries({
+          upColor: '#f4f4f5',
+          downColor: '#1f1f24',
+          borderUpColor: '#ffffff',
+          borderDownColor: '#71717a',
+          wickUpColor: '#e4e4e7',
+          wickDownColor: '#71717a',
+          borderVisible: true
+        });
+        mainSeries.setData(displayBars.map(b => ({
+          time: b.time,
+          open: b.open,
+          high: b.high,
+          low: b.low,
+          close: b.close
+        })));
+      } else {
+        mainSeries = tvChart.addAreaSeries({
+          lineColor: '#f4f4f5',
+          topColor: 'rgba(244, 244, 245, 0.20)',
+          bottomColor: 'rgba(244, 244, 245, 0.0)',
+          lineWidth: 2
+        });
+        mainSeries.setData(displayBars.map(b => ({ time: b.time, value: b.close })));
+      }
+
+      // 7 日移動均線 (信任趨勢線)
+      const maSeries = tvChart.addLineSeries({
+        color: '#d4a373',
+        lineWidth: 1.5,
+        priceLineVisible: false,
+        lastValueVisible: false
+      });
+      maSeries.setData(displayBars.map(b => ({ time: b.time, value: b.ma7 })));
+
+      // ±2.0 安全通道帶 & 0.0 基準線
+      mainSeries.createPriceLine({
+        price: 0,
+        color: 'rgba(255, 255, 255, 0.26)',
+        lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Dashed,
+        axisLabelVisible: true,
+        title: '平盤'
+      });
+      mainSeries.createPriceLine({
+        price: 2.0,
+        color: 'rgba(212, 163, 115, 0.3)',
+        lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Dotted,
+        axisLabelVisible: false,
+        title: '+2.0'
+      });
+      mainSeries.createPriceLine({
+        price: -2.0,
+        color: 'rgba(230, 57, 70, 0.35)',
+        lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Dotted,
+        axisLabelVisible: false,
+        title: '-2.0'
+      });
+
+      // 成交量微刻度（下方 20%）
+      const volSeries = tvChart.addHistogramSeries({
+        priceFormat: { type: 'volume' },
+        priceScaleId: '',
+        priceLineVisible: false,
+        lastValueVisible: false
+      });
+      volSeries.priceScale().applyOptions({
+        scaleMargins: { top: 0.82, bottom: 0 }
+      });
+      volSeries.setData(displayBars.map(b => ({
+        time: b.time,
+        value: b.volume,
+        color: b.close >= b.open ? 'rgba(244, 244, 245, 0.25)' : 'rgba(230, 57, 70, 0.32)'
+      })));
+
+      tvChart.timeScale().fitContent();
+
+      // 十字準星即時聯動 OHLC 讀數
+      tvChart.subscribeCrosshairMove(param => {
+        if (!param || !param.time) {
+          updateOhlcBar(today);
+          return;
+        }
+        const matched = displayBars.find(b => b.time === param.time);
+        if (matched) updateOhlcBar(matched);
+      });
+    }
+
+    function updateOhlcBar(bar) {
+      document.getElementById('ohlcReadout').innerHTML = `
+        <span>日=<strong>${bar.time.slice(5)}</strong></span>
+        <span>開=<strong>${bar.open.toFixed(1)}</strong></span>
+        <span>高=<strong>${bar.high.toFixed(1)}</strong></span>
+        <span>低=<strong>${bar.low.toFixed(1)}</strong></span>
+        <span>收=<strong>${bar.close.toFixed(1)}</strong></span>
+        <span>量=<strong>${bar.volume}</strong></span>
+      `;
+    }
+
+    // =========================================================
+    // 8. 互動綁定：分頁切換、補登 Modal、設定 Modal
+    // =========================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(`view-${tabName}`).classList.add('active');
+      document.querySelectorAll('.nav-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+
+      if (tabName === 'market') {
+        if (document.getElementById('tvDetailView').classList.contains('active')) {
+          renderDetailChartAndStats();
+        } else {
+          renderWatchlist();
+        }
+      } else if (tabName === 'tap') {
+        renderTab1Live();
+      }
+    }
+
+    function initModals() {
+      // 填充補登選單
+      const bfDim = document.getElementById('bfDim');
+      bfDim.innerHTML = `<option value="">未分類（直接納入大盤）</option>` +
+        DIMENSIONS.map(d => `<option value="${d.id}">${d.name}（${d.sub}）</option>`).join('');
+
+      let bfPolarity = 'black';
+      const bfBlackBtn = document.getElementById('bfBlackBtn');
+      const bfWhiteBtn = document.getElementById('bfWhiteBtn');
+
+      bfBlackBtn.addEventListener('click', () => {
+        bfPolarity = 'black';
+        bfBlackBtn.className = 'seg-btn active-black';
+        bfWhiteBtn.className = 'seg-btn';
+      });
+      bfWhiteBtn.addEventListener('click', () => {
+        bfPolarity = 'white';
+        bfWhiteBtn.className = 'seg-btn active-white';
+        bfBlackBtn.className = 'seg-btn';
+      });
+
+      const bfAmp = document.getElementById('bfAmp');
+      bfAmp.addEventListener('input', () => {
+        document.getElementById('bfAmpDisplay').textContent = Number(bfAmp.value).toFixed(1);
+      });
+
+      document.getElementById('openBackfillBtn').addEventListener('click', () => {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('bfDatetime').value = now.toISOString().slice(0, 16);
+        document.getElementById('backfillModal').classList.add('show');
+      });
+      document.getElementById('closeBackfillBtn').addEventListener('click', () => {
+        document.getElementById('backfillModal').classList.remove('show');
+      });
+
+      document.getElementById('saveBackfillBtn').addEventListener('click', () => {
+        const dtStr = document.getElementById('bfDatetime').value;
+        const ts = dtStr ? new Date(dtStr).getTime() : Date.now();
+        const amp = Number(bfAmp.value);
+        const dim = bfDim.value || null;
+        events.push({
+          id: `bf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          ts,
+          polarity: bfPolarity,
+          amp,
+          dim
+        });
+        events.sort((a, b) => a.ts - b.ts);
+        saveEvents();
+        renderWeekDots();
+        renderTab1Live();
+        document.getElementById('backfillModal').classList.remove('show');
+        showToast('已完成補登');
+      });
+
+      // 設定視窗
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.add('show');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.remove('show');
+      });
+
+      document.getElementById('loadDemoBtn').addEventListener('click', () => {
+        events = generateDemoData();
+        saveEvents();
+        renderWeekDots();
+        renderTab1Live();
+        if (currentTab === 'market') renderWatchlist();
+        document.getElementById('settingsModal').classList.remove('show');
+        showToast('已載入 14 天模擬盤面');
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (!confirm('確定要清空目前所有模擬或測試數據，從 0.0 重新開始嗎？')) return;
+        events = [];
+        saveEvents();
+        renderWeekDots();
+        renderTab1Live();
+        if (currentTab === 'market') {
+          if (document.getElementById('tvDetailView').classList.contains('active')) renderDetailChartAndStats();
+          else renderWatchlist();
+        }
+        document.getElementById('settingsModal').classList.remove('show');
+        showToast('數據已歸零');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(events, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `star-new-reactor-${toDateStr(Date.now())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已匯出 JSON 備份');
+      });
+    }
+
+    // =========================================================
+    // 9. 啟動初始化
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadEvents();
+      initConcentricRing();
+      initModals();
+      renderWeekDots();
+      renderTab1Live();
+
+      bindBWButton(document.getElementById('btnBlack'), 'black');
+      bindBWButton(document.getElementById('btnWhite'), 'white');
+
+      document.getElementById('bloomSkipBtn').addEventListener('click', closeBloomSelector);
+      document.getElementById('retagLastBtn').addEventListener('click', () => {
+        const ev = events.find(e => e.id === lastAddedEventId);
+        if (ev) openBloomSelector(ev);
+      });
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('backToListBtn').addEventListener('click', closeDetailView);
+      document.getElementById('chartModeToggle').addEventListener('click', () => {
+        chartMode = chartMode === 'area' ? 'candle' : 'area';
+        renderDetailChartAndStats();
+      });
+
+      document.querySelectorAll('#tfPills .tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#tfPills .tf-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          chartRangeDays = Number(btn.dataset.range);
+          renderDetailChartAndStats();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        resizeRippleCanvas();
+        if (tvChart && currentTab === 'market' && document.getElementById('tvDetailView').classList.contains('active')) {
+          const c = document.getElementById('tvChartContainer');
+          tvChart.applyOptions({ width: c.clientWidth, height: c.clientHeight });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
