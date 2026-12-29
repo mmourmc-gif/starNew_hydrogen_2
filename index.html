@@ -2650,7 +2650,8 @@
       document.getElementById('ksMA7').textContent = (today.ma7 >= 0 ? '+' : '') + today.ma7.toFixed(2);
 
       document.getElementById('chartModeToggle').textContent = chartMode === 'area' ? '🕯️ 切換 K 線' : '📈 切換折線';
-      document.getElementById('detailModeBadge').textContent = chartMode === 'area' ? '面積折線模式' : '黑白始祖 K 線模式';
+      const modeBadge = document.getElementById('detailModeBadge');
+      if (modeBadge) modeBadge.textContent = chartMode === 'area' ? '面積折線模式' : '黑白始祖 K 線模式';
 
       const container = document.getElementById('tvChartContainer');
       if (typeof window.LightweightCharts === 'undefined') {
