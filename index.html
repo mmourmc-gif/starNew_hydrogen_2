@@ -93,6 +93,17 @@
       box-shadow: 0 0 8px rgba(230, 57, 70, 0.7);
     }
 
+    .sync-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .sync-status-dot.syncing { background: var(--accent-gold); box-shadow: 0 0 8px rgba(212, 163, 115, 0.8); }
+    .sync-status-dot.synced { background: #e4e4e7; box-shadow: 0 0 6px rgba(255, 255, 255, 0.5); }
+    .sync-status-dot.error { background: var(--accent-red); }
+
     .week-dots {
       display: flex;
       align-items: center;
@@ -1118,6 +1129,152 @@
       white-space: nowrap;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 108px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .profile-pill:active { transform: scale(0.95); }
+
+    .term-hint {
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      padding-bottom: 1px;
+    }
+    .ks-row.clickable { cursor: pointer; }
+    .ks-row.clickable:active { background: rgba(255, 255, 255, 0.04); }
+
+    .ai-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ai-pill-btn:active { transform: scale(0.95); }
+
+    .info-circle-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* 隨行小字典祕書：原處透視圈選＋動態導線懸浮附註 */
+    .glossary-backdrop {
+      position: fixed;
+      inset: 0;
+      background: transparent;
+      z-index: 95;
+      display: none;
+    }
+    .glossary-backdrop.show { display: block; }
+    .glossary-backdrop.centered {
+      background: rgba(0, 0, 0, 0.48);
+    }
+
+    .coach-spotlight-ring {
+      position: fixed;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.86);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56), 0 0 18px rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+      z-index: 96;
+      display: none;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .coach-leader-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 97;
+      display: none;
+    }
+
+    .glossary-card {
+      position: fixed;
+      width: min(330px, calc(100vw - 28px));
+      max-height: 54dvh;
+      overflow-y: auto;
+      background: rgba(18, 18, 22, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.78);
+      z-index: 98;
+      animation: qPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glossary-backdrop.centered .glossary-card {
+      left: 50% !important;
+      top: 50% !important;
+      transform: translate(-50%, -50%) !important;
+      max-height: 76dvh;
+    }
+    .gl-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .gl-title { font-size: 17px; font-weight: 700; color: #ffffff; }
+    .gl-sec { margin-bottom: 11px; }
+    .gl-sec-label { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent-gold); margin-bottom: 3px; }
+    .gl-sec-text { font-size: 13px; line-height: 1.55; color: #e4e4e7; }
+
+    .profile-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #09090b;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .profile-item-row.active { border-color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+
+    .ai-output-box {
+      background: #09090b;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #e4e4e7;
+      white-space: pre-wrap;
+      max-height: 55dvh;
+      overflow-y: auto;
+    }
   </style>
 </head>
 <body>
@@ -1125,7 +1282,9 @@
     <header class="top-bar">
       <div class="brand-pill">
         <span class="brand-dot"></span>
-        <span>焫塔爐 ⓐ</span>
+        <span>焫塔爐</span>
+        <span class="sync-status-dot" id="syncStatusDot" title="雲端同步狀態"></span>
+        <button class="profile-pill" id="openProfileBtn"><span id="activeProfileLabel">模擬示範</span> ▾</button>
       </div>
       <div class="week-dots" id="weekDots"></div>
       <button class="icon-btn" id="openSettingsBtn" aria-label="設定">⚙</button>
@@ -1138,18 +1297,18 @@
           <div class="live-ticker-card">
             <div class="live-header">
               <div>
-                <div class="live-index-label">今日內在總指數（基準 0.0）</div>
+                <div class="live-index-label"><span class="term-hint" data-term="index_base">今日內在總指數（基準 0.0）</span></div>
                 <div class="live-index-row">
                   <div class="live-index-num" id="liveIndexNum">0.0</div>
-                  <div class="live-delta" id="liveDeltaText">較開盤 +0.0</div>
+                  <div class="live-delta term-hint" data-term="open_price" id="liveDeltaText">較開盤 +0.0</div>
                 </div>
               </div>
-              <div class="idiom-pill" id="liveIdiomPill">量縮平盤</div>
+              <div class="idiom-pill" id="liveIdiomPill" data-dynamic-term="1" style="cursor:pointer;">量縮平盤</div>
             </div>
-            <svg class="intraday-svg-wrap" id="intradaySvg" viewBox="0 0 320 92" preserveAspectRatio="none"></svg>
+            <svg class="intraday-svg-wrap" id="intradaySvg" data-term="intraday_line" viewBox="0 0 320 92" preserveAspectRatio="none" style="cursor:pointer;"></svg>
             <div class="live-sub-strip">
-              <span id="liveVolText">今日震盪 0 次</span>
-              <span id="liveHalfLifeText">修復半衰期：--</span>
+              <span class="term-hint" data-term="volume" id="liveVolText">今日震盪 0 次</span>
+              <span class="term-hint" data-term="half_life" id="liveHalfLifeText">修復半衰期：--</span>
             </div>
           </div>
 
@@ -1191,7 +1350,10 @@
         <div id="tvDetailView" class="tv-detail-view">
           <div class="detail-top-nav">
             <button class="back-pill" id="backToListBtn">← 觀察清單</button>
-            <span style="font-size:11px; color:var(--text-muted);" id="detailModeBadge">面積折線模式</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="info-circle-btn" id="openGuideFromDetail" title="看盤指南">ⓘ</button>
+              <button class="ai-pill-btn" id="aiAnalyzeDetailBtn">✦ AI 照映</button>
+            </div>
           </div>
 
           <div class="dim-switcher-scroll" id="detailDimSwitcher"></div>
@@ -1199,18 +1361,18 @@
           <div class="detail-price-header">
             <div class="detail-title-row">
               <span class="detail-symbol" id="detailSymbol">SELF-IDX • 內在總大盤</span>
-              <span class="idiom-pill" id="detailHeaderIdiom">--</span>
+              <span class="idiom-pill" id="detailHeaderIdiom" data-dynamic-term="1" style="cursor:pointer;">--</span>
             </div>
             <div class="detail-big-val" id="detailBigVal">0.00</div>
             <div class="detail-idiom-banner" id="detailIdiomDesc">計算中...</div>
           </div>
 
           <div class="ohlc-readout" id="ohlcReadout">
-            <span>開=<strong>--</strong></span>
-            <span>高=<strong>--</strong></span>
-            <span>低=<strong>--</strong></span>
-            <span>收=<strong>--</strong></span>
-            <span>量=<strong>--</strong></span>
+            <span class="term-hint" data-term="open_price">開=<strong>--</strong></span>
+            <span class="term-hint" data-term="high_low_wick">高=<strong>--</strong></span>
+            <span class="term-hint" data-term="high_low_wick">低=<strong>--</strong></span>
+            <span class="term-hint" data-term="close_price">收=<strong>--</strong></span>
+            <span class="term-hint" data-term="volume">量=<strong>--</strong></span>
           </div>
 
           <div class="tv-chart-box">
@@ -1225,16 +1387,18 @@
               <button class="tf-btn" data-range="30">1月</button>
               <button class="tf-btn" data-range="999">全部</button>
             </div>
-            <span style="font-size:11px; color:var(--text-dim);">安全帶 ±2.0 · 金線 MA7</span>
+            <span style="font-size:11px; color:var(--text-dim);">
+              <span class="term-hint" data-term="safe_band">安全帶 ±2.0</span> · <span class="term-hint" data-term="ma7">金線 MA7</span>
+            </span>
           </div>
 
           <div class="key-stats-card">
-            <div class="ks-title">關鍵數據點</div>
-            <div class="ks-row"><span class="ks-label">今日震盪次數（成交量）</span><span class="ks-val" id="ksVolume">--</span></div>
-            <div class="ks-row"><span class="ks-label">平均止跌修復期（半衰期）</span><span class="ks-val" id="ksHalfLife">--</span></div>
-            <div class="ks-row"><span class="ks-label">前一次收盤基準</span><span class="ks-val" id="ksPrevClose">--</span></div>
-            <div class="ks-row"><span class="ks-label">今日波動範圍</span><span class="ks-val" id="ksRange">--</span></div>
-            <div class="ks-row"><span class="ks-label">7日均線（信任趨勢）</span><span class="ks-val" id="ksMA7">--</span></div>
+            <div class="ks-title">關鍵數據點 <span style="font-size:11px;font-weight:400;color:var(--text-dim);">（點擊任一行看解說）</span></div>
+            <div class="ks-row clickable" data-term="volume"><span class="ks-label">今日震盪次數（成交量）</span><span class="ks-val" id="ksVolume">--</span></div>
+            <div class="ks-row clickable" data-term="half_life"><span class="ks-label">平均止跌修復期（半衰期）</span><span class="ks-val" id="ksHalfLife">--</span></div>
+            <div class="ks-row clickable" data-term="close_price"><span class="ks-label">前一次收盤基準</span><span class="ks-val" id="ksPrevClose">--</span></div>
+            <div class="ks-row clickable" data-term="high_low_wick"><span class="ks-label">今日波動範圍</span><span class="ks-val" id="ksRange">--</span></div>
+            <div class="ks-row clickable" data-term="ma7"><span class="ks-label">7日均線（信任趨勢）</span><span class="ks-val" id="ksMA7">--</span></div>
           </div>
         </div>
       </section>
@@ -1251,10 +1415,13 @@
           <div class="radar-card">
             <div class="radar-header">
               <div>
-                <div class="radar-title">今日八維受力面積</div>
-                <div class="radar-subtitle">手指直接拖曳各軸方向，取代繁瑣填表</div>
+                <div class="radar-title"><span class="term-hint" data-term="radar_poly">今日八維受力面積</span></div>
+                <div class="radar-subtitle">中圈 0.0 · 內凹 -5 耗損 · 外擴 +5 支撐</div>
               </div>
-              <button class="toggle-pill on" id="toggleAvgOutlineBtn">疊加歷史均線</button>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button class="ai-pill-btn" style="padding:5px 10px; font-size:11px;" id="aiAnalyzeRadarBtn">✦ AI 照映</button>
+                <button class="toggle-pill on" id="toggleAvgOutlineBtn">歷史均線</button>
+              </div>
             </div>
 
             <div class="radar-svg-wrap">
@@ -1399,23 +1566,80 @@
     <div class="modal-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-title">
-        <span>反應爐測試與雲端同步</span>
+        <span>反應爐設定與 AI / 雲端連線</span>
         <button class="icon-btn" id="closeSettingsBtn">✕</button>
       </div>
       <div class="form-group">
-        <label class="form-label">Google Sheet Apps Script 同步網址（貼上即啟用背景同步）</label>
+        <label class="form-label">Gemini API Keys（支援多組，請以「換行」分隔自動輪替）</label>
+        <textarea class="form-input" id="geminiKeysInput" rows="3" placeholder="AIzaSy...（第一組）&#10;AIzaSy...（第二組備援）" style="font-family:monospace; font-size:12px;"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gemini 模型 ID（預設最新穩定版，可自行修改）</label>
+        <input type="text" class="form-input" id="geminiModelInput" placeholder="gemini-3.8-flash" style="font-size:13px;" />
+      </div>
+      <button class="primary-cta" style="margin-bottom:14px;" id="saveAiConfigBtn">儲存 AI 設定</button>
+
+      <div class="form-group" style="padding-top:12px; border-top:1px solid var(--border);">
+        <label class="form-label">Google Sheet Apps Script 網址（貼上即自動儲存並背景同步）</label>
         <input type="url" class="form-input" id="gsheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <button class="primary-cta" style="margin-top:0; flex:1;" id="saveGsheetBtn">儲存網址</button>
         <button class="secondary-cta" style="flex:1;" id="pullGsheetBtn">從試算表拉取</button>
+        <button class="secondary-cta" style="flex:1;" id="pushAllGsheetBtn">手動全量同步</button>
       </div>
-      <button class="secondary-cta" style="margin-bottom:14px;" id="pushAllGsheetBtn">將本地現有數據全量上傳至試算表</button>
+
       <div style="display:flex; flex-direction:column; gap:10px; padding-top:14px; border-top:1px solid var(--border);">
-        <button class="secondary-cta" id="loadDemoBtn">重新載入 14 天完整模擬數據</button>
-        <button class="secondary-cta" id="exportJsonBtn">匯出全部紀錄（JSON 備份）</button>
-        <button class="danger-cta" id="clearAllBtn">清空本地數據（從今日 0.0 開始）</button>
+        <button class="secondary-cta" id="openFullGuideBtn">📖 打開完整看盤術語總覽</button>
+        <button class="secondary-cta" id="loadDemoBtn">為當前人員載入 14 天模擬數據</button>
+        <button class="secondary-cta" id="exportJsonBtn">匯出當前人員紀錄（JSON 備份）</button>
+        <button class="danger-cta" id="clearAllBtn">清空當前人員數據（從 0.0 開始）</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 人員切換管理 Modal -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span>人員帳本切換</span>
+        <button class="icon-btn" id="closeProfileBtn">✕</button>
+      </div>
+      <div id="profileListBox" style="margin-bottom:14px;"></div>
+      <div class="form-group">
+        <label class="form-label">新增獨立人員（從 0.0 空白開始試玩）</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" class="form-input" id="newProfileNameInput" placeholder="例如：小大實測、老大..." />
+          <button class="primary-cta" style="width:auto; padding:0 18px; margin-top:0; white-space:nowrap;" id="addProfileBtn">建立</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隨行小字典祕書（原處圈選＋動態導線懸浮附註） -->
+  <div class="glossary-backdrop" id="glossaryBackdrop">
+    <div class="coach-spotlight-ring" id="coachSpotlightRing"></div>
+    <svg class="coach-leader-svg" id="coachLeaderSvg"></svg>
+    <div class="glossary-card" id="glossaryCard">
+      <div class="gl-header">
+        <div class="gl-title" id="glTitle">術語解說</div>
+        <button class="icon-btn" id="closeGlossaryBtn" style="width:28px;height:28px;font-size:13px;">✕</button>
+      </div>
+      <div id="glBody"></div>
+    </div>
+  </div>
+
+  <!-- AI 盤面照映結果 Modal -->
+  <div class="modal-backdrop" id="aiModal">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span id="aiModalTitle">✦ AI 盤面照映</span>
+        <button class="icon-btn" id="closeAiModalBtn">✕</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;" id="aiMetaLine">正在整理數據...</div>
+      <div class="ai-output-box" id="aiOutputBox">分析生成中，請稍候...</div>
+      <button class="secondary-cta" style="margin-top:12px;" id="copyAiOutputBtn">複製照映結果</button>
     </div>
   </div>
 
@@ -1429,7 +1653,16 @@
     const STORAGE_KEY_POLYGONS = 'star_new_reactor_v2_polygons';
     const STORAGE_KEY_SCALPELS = 'star_new_reactor_v2_scalpels';
     const STORAGE_KEY_GSHEET_URL = 'star_new_reactor_v3_gsheet_url';
-    let gsheetUrl = localStorage.getItem(STORAGE_KEY_GSHEET_URL) || '';
+    const STORAGE_KEY_PROFILES = 'star_new_reactor_v4_profiles';
+    const STORAGE_KEY_ACTIVE_PROFILE = 'star_new_reactor_v4_active_profile';
+    const STORAGE_KEY_GEMINI_KEYS = 'star_new_reactor_v4_gemini_keys';
+    const STORAGE_KEY_GEMINI_MODEL = 'star_new_reactor_v4_gemini_model';
+    const DEFAULT_GSHEET_URL = '';
+
+    let gsheetUrl = localStorage.getItem(STORAGE_KEY_GSHEET_URL) || DEFAULT_GSHEET_URL;
+    let geminiKeysRaw = localStorage.getItem(STORAGE_KEY_GEMINI_KEYS) || '';
+    let geminiModel = localStorage.getItem(STORAGE_KEY_GEMINI_MODEL) || 'gemini-3.8-flash';
+    let lastUsedKeyIdx = 0;
 
     const DIMENSIONS = [
       { id: 'self',   name: '我自', code: 'SELF', sub: '自我狀態', icon: '自' },
@@ -1442,9 +1675,11 @@
       { id: 'ext',    name: '外界', code: 'EXT',  sub: '職場世道', icon: '外' }
     ];
 
+    let profiles = [];
+    let activeProfileId = '';
     let events = [];
-    let polygons = []; // [{ date: 'YYYY-MM-DD', ts, values: { self: 1.5, ... } }]
-    let scalpels = []; // [{ id, ts, timeLoc, dim, fact, drama }]
+    let polygons = [];
+    let scalpels = [];
 
     let currentTab = 'tap';
     let currentDetailTarget = 'ALL';
@@ -1454,7 +1689,6 @@
     let bloomTimer = null;
     let lastAddedEventId = null;
 
-    // 積木二狀態
     let currentRadarValues = {};
     DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
     let showAvgOutline = true;
@@ -1462,8 +1696,26 @@
     let selectedScalpelDim = 'ext';
 
     // =========================================================
-    // 2. 工具函式與模擬數據生成
+    // 2. 工具函式、多人員切換與模擬數據生成
     // =========================================================
+    function getActiveProfile() {
+      return profiles.find(p => p.id === activeProfileId) || profiles[0];
+    }
+
+    function applyActiveProfileToGlobals() {
+      const p = getActiveProfile();
+      if (!p) return;
+      events = (p.events || []).sort((a, b) => a.ts - b.ts);
+      polygons = p.polygons || [];
+      scalpels = (p.scalpels || []).sort((a, b) => b.ts - a.ts);
+      document.getElementById('activeProfileLabel').textContent = p.name;
+
+      const todayPoly = polygons.find(pg => pg.date === toDateStr(Date.now()));
+      DIMENSIONS.forEach(d => {
+        currentRadarValues[d.id] = todayPoly ? Number(todayPoly.values[d.id] || 0) : 0;
+      });
+    }
+
     function toDateStr(ts) {
       const d = new Date(ts);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1482,56 +1734,86 @@
     }
 
     function saveAll() {
-      localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
-      localStorage.setItem(STORAGE_KEY_POLYGONS, JSON.stringify(polygons));
-      localStorage.setItem(STORAGE_KEY_SCALPELS, JSON.stringify(scalpels));
+      const p = getActiveProfile();
+      if (p) {
+        p.events = events;
+        p.polygons = polygons;
+        p.scalpels = scalpels;
+      }
+      localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
+      localStorage.setItem(STORAGE_KEY_ACTIVE_PROFILE, activeProfileId);
     }
 
-    // Google Sheet 背景無感同步（text/plain 避開 CORS 預檢）
+    function setSyncDot(state) {
+      const dot = document.getElementById('syncStatusDot');
+      if (!dot) return;
+      dot.className = 'sync-status-dot' + (state ? ' ' + state : '');
+    }
+
+    // Google Sheet 背景無感同步（附帶 profile 人員識別）
     async function syncPushToSheet(type, record) {
       if (!gsheetUrl) return;
-      try {
-        await fetch(gsheetUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'upsert', type, record })
-        });
-      } catch (err) {
-        console.warn('GSheet 背景寫入失敗，已暫留本地：', err);
-      }
-    }
-
-    async function syncAllToSheet() {
-      if (!gsheetUrl) { showToast('請先填入 Google Sheet 同步網址'); return; }
-      showToast('正在將本地數據寫入試算表...');
+      const pName = getActiveProfile()?.name || '預設';
+      setSyncDot('syncing');
       try {
         const res = await fetch(gsheetUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sync_all', events, polygons, scalpels })
+          body: JSON.stringify({ action: 'upsert', type, profile: pName, record })
+        });
+        setSyncDot(res.ok ? 'synced' : 'error');
+      } catch (err) {
+        setSyncDot('error');
+        console.warn('GSheet 背景寫入失敗，已暫留本地：', err);
+      }
+    }
+
+    async function syncProfilePayloadToSheet(pName, pEvents, pPolygons, pScalpels, silent = false) {
+      if (!gsheetUrl) { if (!silent) showToast('請先填入 Google Sheet 同步網址'); return; }
+      setSyncDot('syncing');
+      if (!silent) showToast(`正在同步【${pName}】的數據...`);
+      try {
+        const res = await fetch(gsheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sync_all', profile: pName, events: pEvents, polygons: pPolygons, scalpels: pScalpels })
         });
         const data = await res.json();
-        if (data && data.status === 'ok') showToast('已全量同步至 Google Sheet');
-        else showToast('同步回應異常，請檢查腳本權限');
+        if (data && data.status === 'ok') {
+          setSyncDot('synced');
+          if (!silent) showToast(`已同步【${pName}】至試算表`);
+        } else {
+          setSyncDot('error');
+          if (!silent) showToast('同步回應異常，請檢查腳本權限');
+        }
       } catch (err) {
-        showToast('連線失敗，請確認部署網址');
+        setSyncDot('error');
+        if (!silent) showToast('連線失敗，請確認部署網址');
       }
+    }
+
+    async function syncAllToSheet(silent = false) {
+      const pName = getActiveProfile()?.name || '預設';
+      return syncProfilePayloadToSheet(pName, events, polygons, scalpels, silent);
     }
 
     async function pullFromSheet(silent = false) {
       if (!gsheetUrl) { if (!silent) showToast('請先填入同步網址'); return; }
-      if (!silent) showToast('正在從試算表讀取...');
+      const pName = getActiveProfile()?.name || '預設';
+      setSyncDot('syncing');
+      if (!silent) showToast(`正在從試算表讀取【${pName}】...`);
       try {
-        const res = await fetch(`${gsheetUrl}?action=pull&t=${Date.now()}`);
+        const res = await fetch(`${gsheetUrl}?action=pull&profile=${encodeURIComponent(pName)}&t=${Date.now()}`);
         const data = await res.json();
-        if (!data || data.status !== 'ok') return;
+        if (!data || data.status !== 'ok') { setSyncDot('error'); return; }
 
         const hasCloudData = (data.events && data.events.length > 0) ||
           (data.polygons && data.polygons.length > 0) ||
           (data.scalpels && data.scalpels.length > 0);
 
+        setSyncDot('synced');
         if (!hasCloudData) {
-          if (!silent) showToast('雲端試算表目前為空白，可先點擊「全量上傳」');
+          if (!silent) showToast(`試算表尚無【${pName}】的資料，後續異動將自動寫入`);
           return;
         }
 
@@ -1539,21 +1821,11 @@
         polygons = data.polygons || [];
         scalpels = (data.scalpels || []).sort((a, b) => b.ts - a.ts);
         saveAll();
-
-        const todayPoly = polygons.find(p => p.date === toDateStr(Date.now()));
-        DIMENSIONS.forEach(d => {
-          currentRadarValues[d.id] = todayPoly ? Number(todayPoly.values[d.id] || 0) : 0;
-        });
-
-        renderWeekDots();
-        renderTab1Live();
-        if (currentTab === 'market') {
-          if (document.getElementById('tvDetailView').classList.contains('active')) renderDetailChartAndStats();
-          else renderWatchlist();
-        }
-        if (currentTab === 'post') { renderRadarSvg(); renderScalpelHistory(); }
-        if (!silent) showToast('已從 Google Sheet 同步最新紀錄');
+        applyActiveProfileToGlobals();
+        refreshCurrentUI();
+        if (!silent) showToast(`已同步【${pName}】最新雲端紀錄`);
       } catch (err) {
+        setSyncDot('error');
         if (!silent) showToast('讀取失敗，請確認部署權限為「所有人」');
       }
     }
@@ -1610,14 +1882,14 @@
           date: toDateStr(pd.getTime()),
           ts: pd.getTime(),
           values: {
-            self: Number((1.2 + (i % 3) * 0.6).toFixed(1)),
-            father: Number((i <= 5 ? 3.6 : 1.5).toFixed(1)),
-            mother: i === 5 ? 2.5 : 0.8,
-            son: i === 6 ? 2.8 : 0.6,
-            daug: 0.7,
-            sibl: 0.9,
+            self: Number((i % 3 === 0 ? 1.5 : 0.5).toFixed(1)),
+            father: Number((i <= 5 ? -3.5 : -1.0).toFixed(1)),
+            mother: i === 5 ? -2.0 : 0.0,
+            son: i === 6 ? -2.5 : 0.5,
+            daug: 0.5,
+            sibl: -0.5,
             love: 1.0,
-            ext: Number((2.4 + (i % 2) * 1.3).toFixed(1))
+            ext: Number((i % 2 === 1 ? -2.5 : 0.5).toFixed(1))
           }
         });
       }
@@ -1651,35 +1923,50 @@
     }
 
     function loadAll() {
-      const rawEv = localStorage.getItem(STORAGE_KEY_EVENTS);
-      const rawPoly = localStorage.getItem(STORAGE_KEY_POLYGONS);
-      const rawSc = localStorage.getItem(STORAGE_KEY_SCALPELS);
-
-      if (!rawEv && !rawPoly && !rawSc) {
-        const { demoEvents, demoPolygons, demoScalpels } = generateDemoDataset();
-        events = demoEvents;
-        polygons = demoPolygons;
-        scalpels = demoScalpels;
-        saveAll();
-      } else {
-        try { events = JSON.parse(rawEv) || []; } catch { events = []; }
-        try { polygons = JSON.parse(rawPoly) || []; } catch { polygons = []; }
-        try { scalpels = JSON.parse(rawSc) || []; } catch { scalpels = []; }
-
-        // 若從積木一升級上來、還沒有多邊形/解剖紀錄時，只保留原有 events，不蓋掉真實資料
-        if (!rawPoly) polygons = [];
-        if (!rawSc) scalpels = [];
+      const rawProfiles = localStorage.getItem(STORAGE_KEY_PROFILES);
+      if (rawProfiles) {
+        try { profiles = JSON.parse(rawProfiles) || []; } catch { profiles = []; }
       }
-      events.sort((a, b) => a.ts - b.ts);
-      scalpels.sort((a, b) => b.ts - a.ts);
 
-      // 載入今日已存過的多邊形狀態（若有）
-      const todayStr = toDateStr(Date.now());
-      const todayPoly = polygons.find(p => p.date === todayStr);
-      if (todayPoly) {
-        DIMENSIONS.forEach(d => {
-          currentRadarValues[d.id] = Number(todayPoly.values[d.id] || 0);
-        });
+      if (profiles.length === 0) {
+        // 兼容舊版儲存資料遷移
+        const oldEv = localStorage.getItem(STORAGE_KEY_EVENTS);
+        const oldPoly = localStorage.getItem(STORAGE_KEY_POLYGONS);
+        const oldSc = localStorage.getItem(STORAGE_KEY_SCALPELS);
+        if (oldEv || oldPoly || oldSc) {
+          profiles = [{
+            id: 'p_migrated',
+            name: '預設紀錄',
+            events: JSON.parse(oldEv || '[]'),
+            polygons: JSON.parse(oldPoly || '[]'),
+            scalpels: JSON.parse(oldSc || '[]')
+          }];
+        } else {
+          const { demoEvents, demoPolygons, demoScalpels } = generateDemoDataset();
+          profiles = [
+            { id: 'p_demo', name: '模擬示範', events: demoEvents, polygons: demoPolygons, scalpels: demoScalpels },
+            { id: 'p_xiaoda', name: '小大 (從0開始)', events: [], polygons: [], scalpels: [] }
+          ];
+        }
+      }
+
+      activeProfileId = localStorage.getItem(STORAGE_KEY_ACTIVE_PROFILE) || profiles[0].id;
+      if (!profiles.some(p => p.id === activeProfileId)) activeProfileId = profiles[0].id;
+      applyActiveProfileToGlobals();
+      saveAll();
+    }
+
+    function refreshCurrentUI() {
+      renderWeekDots();
+      renderTab1Live();
+      if (currentTab === 'market') {
+        if (document.getElementById('tvDetailView').classList.contains('active')) renderDetailChartAndStats();
+        else renderWatchlist();
+      }
+      if (currentTab === 'post') {
+        renderRadarSvg();
+        renderScalpelControls();
+        renderScalpelHistory();
       }
     }
 
@@ -2308,18 +2595,19 @@
     function updateOhlcBar(bar) {
       document.getElementById('ohlcReadout').innerHTML = `
         <span>日=<strong>${bar.time.slice(5)}</strong></span>
-        <span>開=<strong>${bar.open.toFixed(1)}</strong></span>
-        <span>高=<strong>${bar.high.toFixed(1)}</strong></span>
-        <span>低=<strong>${bar.low.toFixed(1)}</strong></span>
-        <span>收=<strong>${bar.close.toFixed(1)}</strong></span>
-        <span>量=<strong>${bar.volume}</strong></span>
+        <span class="term-hint" data-term="open_price">開=<strong>${bar.open.toFixed(1)}</strong></span>
+        <span class="term-hint" data-term="high_low_wick">高=<strong>${bar.high.toFixed(1)}</strong></span>
+        <span class="term-hint" data-term="high_low_wick">低=<strong>${bar.low.toFixed(1)}</strong></span>
+        <span class="term-hint" data-term="close_price">收=<strong>${bar.close.toFixed(1)}</strong></span>
+        <span class="term-hint" data-term="volume">量=<strong>${bar.volume}</strong></span>
       `;
     }
 
     // =========================================================
     // 6. TAB 3 積木二：八維受力多邊形 (智慧近軸拖曳 + 歷史輪廓疊加)
     // =========================================================
-    const RADAR_CX = 160, RADAR_CY = 160, RADAR_MAX_R = 104, RADAR_MAX_VAL = 5.0;
+    const RADAR_CX = 160, RADAR_CY = 160, RADAR_MIN_R = 14, RADAR_MAX_R = 104, RADAR_SPAN = 90;
+    const valToRadius = v => RADAR_MIN_R + ((Math.max(-5, Math.min(5, v)) + 5) / 10) * RADAR_SPAN;
 
     function getAvgPolygonValues() {
       if (polygons.length === 0) return null;
@@ -2339,29 +2627,39 @@
       const angleAt = i => (i / N) * Math.PI * 2 - Math.PI / 2;
 
       let gridHtml = '';
-      // 5 圈同心參考線 (1..5)
-      for (let level = 1; level <= 5; level++) {
-        const r = (level / 5) * RADAR_MAX_R;
+      // 安全環帶 (-2 ~ +2，中心 r=59)
+      gridHtml += `<circle cx="${RADAR_CX}" cy="${RADAR_CY}" r="${valToRadius(0)}" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="36" />`;
+
+      // 五個核心刻度圈：-5, -2, 0(平盤基準), +2, +5
+      [-5, -2, 0, 2, 5].forEach(level => {
+        const r = valToRadius(level);
         const pts = DIMENSIONS.map((_, i) => {
           const a = angleAt(i);
           return `${(RADAR_CX + Math.cos(a) * r).toFixed(1)},${(RADAR_CY + Math.sin(a) * r).toFixed(1)}`;
         }).join(' ');
-        gridHtml += `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,${level === 5 ? 0.14 : 0.06})" stroke-width="1" />`;
-      }
+        const isZero = level === 0;
+        const strokeCol = isZero ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.07)';
+        const dash = isZero ? 'stroke-dasharray="3 3"' : '';
+        gridHtml += `<polygon points="${pts}" fill="none" stroke="${strokeCol}" stroke-width="${isZero ? 1.2 : 0.9}" ${dash} />`;
+      });
 
       // 8 條軸線 + 標籤
       let axesHtml = '';
       DIMENSIONS.forEach((d, i) => {
         const a = angleAt(i);
+        const x1 = RADAR_CX + Math.cos(a) * RADAR_MIN_R;
+        const y1 = RADAR_CY + Math.sin(a) * RADAR_MIN_R;
         const x2 = RADAR_CX + Math.cos(a) * RADAR_MAX_R;
         const y2 = RADAR_CY + Math.sin(a) * RADAR_MAX_R;
         const lx = RADAR_CX + Math.cos(a) * (RADAR_MAX_R + 24);
         const ly = RADAR_CY + Math.sin(a) * (RADAR_MAX_R + 24);
         const val = currentRadarValues[d.id] || 0;
+        const labelCol = val <= -2 ? '#ff8a93' : (val > 2 ? '#d4a373' : '#f4f4f5');
+        const valStr = (val > 0 ? '+' : '') + val.toFixed(1);
         axesHtml += `
-          <line x1="${RADAR_CX}" y1="${RADAR_CY}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
-          <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" fill="${val >= 3 ? '#ff8a93' : '#f4f4f5'}" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">${d.name}</text>
-          <text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" fill="#8e8e93" font-size="10" text-anchor="middle">${val.toFixed(1)}</text>
+          <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.10)" stroke-width="1" />
+          <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" fill="${labelCol}" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="middle">${d.name}</text>
+          <text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" fill="#8e8e93" font-size="10" text-anchor="middle">${valStr}</text>
         `;
       });
 
@@ -2371,50 +2669,45 @@
       if (showAvgOutline && avgVals) {
         const avgPts = DIMENSIONS.map((d, i) => {
           const a = angleAt(i);
-          const r = (avgVals[d.id] / RADAR_MAX_VAL) * RADAR_MAX_R;
+          const r = valToRadius(avgVals[d.id]);
           return `${(RADAR_CX + Math.cos(a) * r).toFixed(1)},${(RADAR_CY + Math.sin(a) * r).toFixed(1)}`;
         }).join(' ');
-        avgHtml = `<polygon points="${avgPts}" fill="rgba(212,163,115,0.06)" stroke="#d4a373" stroke-width="1.5" stroke-dasharray="4 3" />`;
+        avgHtml = `<polygon points="${avgPts}" fill="rgba(212,163,115,0.05)" stroke="#d4a373" stroke-width="1.3" stroke-dasharray="4 3" />`;
       }
 
       // 當前多邊形
       const currCoords = DIMENSIONS.map((d, i) => {
         const a = angleAt(i);
-        const r = Math.max(4, (currentRadarValues[d.id] / RADAR_MAX_VAL) * RADAR_MAX_R);
-        return {
-          x: RADAR_CX + Math.cos(a) * r,
-          y: RADAR_CY + Math.sin(a) * r,
-          val: currentRadarValues[d.id]
-        };
+        const v = currentRadarValues[d.id] || 0;
+        const r = valToRadius(v);
+        return { x: RADAR_CX + Math.cos(a) * r, y: RADAR_CY + Math.sin(a) * r, val: v };
       });
       const currPts = currCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
-      const knobsHtml = currCoords.map(c => `
-        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="6" fill="${c.val >= 3 ? '#e63946' : '#ffffff'}" stroke="#000000" stroke-width="2" />
-      `).join('');
+      const knobsHtml = currCoords.map(c => {
+        const fill = c.val <= -2 ? '#e63946' : (c.val > 2 ? '#d4a373' : '#ffffff');
+        return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${fill}" stroke="rgba(0,0,0,0.85)" stroke-width="1.2" />`;
+      }).join('');
 
       svg.innerHTML = `
         ${gridHtml}
         ${axesHtml}
         ${avgHtml}
-        <polygon points="${currPts}" fill="rgba(255,255,255,0.18)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
+        <polygon points="${currPts}" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.88)" stroke-width="1.6" stroke-linejoin="round" />
         ${knobsHtml}
-        <circle cx="${RADAR_CX}" cy="${RADAR_CY}" r="3" fill="rgba(255,255,255,0.4)" />
+        <text x="${RADAR_CX + 4}" y="${(valToRadius(0) - 3).toFixed(1)}" fill="rgba(255,255,255,0.35)" font-size="8.5">0.0</text>
       `;
 
-      // 更新統計指標
-      const areaSum = DIMENSIONS.reduce((s, d, i) => {
-        const nextD = DIMENSIONS[(i + 1) % N];
-        return s + (currentRadarValues[d.id] * currentRadarValues[nextD.id]);
-      }, 0);
-      const maxAreaSum = N * RADAR_MAX_VAL * RADAR_MAX_VAL;
-      const pct = Math.round((areaSum / maxAreaSum) * 100);
+      // 偏離中軸張力面積與最大極值軸
+      const absDeviation = DIMENSIONS.reduce((s, d) => s + Math.abs(currentRadarValues[d.id] || 0), 0);
+      const pct = Math.round((absDeviation / (N * 5)) * 100);
       document.getElementById('radarAreaPct').textContent = `${pct}%`;
 
-      const sortedDims = DIMENSIONS.map(d => ({ name: d.name, val: currentRadarValues[d.id] }))
-        .sort((a, b) => b.val - a.val);
+      const sortedDims = DIMENSIONS.map(d => ({ name: d.name, val: currentRadarValues[d.id] || 0 }))
+        .sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
       const top = sortedDims[0];
-      document.getElementById('radarTopPull').textContent = top.val > 0 ? `${top.name} (${top.val.toFixed(1)})` : '平穩 (0.0)';
+      const topSign = top.val > 0 ? '+' : '';
+      document.getElementById('radarTopPull').textContent = Math.abs(top.val) > 0 ? `${top.name} (${topSign}${top.val.toFixed(1)})` : '平穩 (0.0)';
       document.getElementById('radarCount').textContent = `${polygons.length} 次`;
     }
 
@@ -2430,7 +2723,6 @@
         const dy = sy - RADAR_CY;
         const dist = Math.hypot(dx, dy);
 
-        // 找出角度最接近的一條軸（近軸吸附，手機盲拖超順手）
         const angle = Math.atan2(dy, dx);
         let bestIdx = 0;
         let bestDiff = Infinity;
@@ -2440,9 +2732,8 @@
           if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
         });
 
-        // 沿著該軸向投影距離並量化為 0.5 刻度
-        const rawVal = (dist / RADAR_MAX_R) * RADAR_MAX_VAL;
-        const snapped = Math.max(0, Math.min(RADAR_MAX_VAL, Math.round(rawVal * 2) / 2));
+        const rawVal = ((dist - RADAR_MIN_R) / RADAR_SPAN) * 10 - 5;
+        const snapped = Math.max(-5, Math.min(5, Math.round(rawVal * 2) / 2));
         const dimId = DIMENSIONS[bestIdx].id;
         if (currentRadarValues[dimId] !== snapped) {
           currentRadarValues[dimId] = snapped;
@@ -2474,7 +2765,7 @@
       document.getElementById('resetRadarBtn').addEventListener('click', () => {
         DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
         renderRadarSvg();
-        showToast('多邊形已歸零');
+        showToast('多邊形已全數歸位至 0.0 中圈');
       });
 
       document.getElementById('saveRadarBtn').addEventListener('click', () => {
@@ -2485,21 +2776,31 @@
         if (existingIdx >= 0) polygons[existingIdx] = snap;
         else polygons.push(snap);
 
-        // 聯動今日 K 線：若某維度張力 >= 1.5 且白天沒有該維度打點，自動補上盤後校準（不重複疊加）
         events = events.filter(e => !(toDateStr(e.ts) === todayStr && e.source === 'polygon'));
         let calibratedCount = 0;
         DIMENSIONS.forEach(d => {
-          const v = currentRadarValues[d.id];
-          if (v >= 1.5) {
-            const hasDaytimeBlack = events.some(e =>
-              toDateStr(e.ts) === todayStr && e.dim === d.id && e.polarity === 'black'
-            );
-            if (!hasDaytimeBlack) {
+          const v = currentRadarValues[d.id] || 0;
+          if (v <= -1.5) {
+            const hasBlack = events.some(e => toDateStr(e.ts) === todayStr && e.dim === d.id && e.polarity === 'black');
+            if (!hasBlack) {
               events.push({
                 id: `poly_${todayStr}_${d.id}`,
                 ts: nowTs,
                 polarity: 'black',
-                amp: Number(((v - 0.5) * 0.6).toFixed(1)),
+                amp: Number(Math.min(4.0, Math.abs(v) * 0.65).toFixed(1)),
+                dim: d.id,
+                source: 'polygon'
+              });
+              calibratedCount++;
+            }
+          } else if (v >= 1.5) {
+            const hasWhite = events.some(e => toDateStr(e.ts) === todayStr && e.dim === d.id && e.polarity === 'white');
+            if (!hasWhite) {
+              events.push({
+                id: `poly_${todayStr}_${d.id}`,
+                ts: nowTs,
+                polarity: 'white',
+                amp: Number(Math.min(4.0, v * 0.65).toFixed(1)),
                 dim: d.id,
                 source: 'polygon'
               });
@@ -2513,8 +2814,7 @@
         renderWeekDots();
         renderTab1Live();
         renderRadarSvg();
-        syncPushToSheet('polygon', snap);
-        events.filter(e => toDateStr(e.ts) === todayStr && e.source === 'polygon').forEach(ev => syncPushToSheet('event', ev));
+        syncAllToSheet(true);
         showToast(calibratedCount > 0 ? `已結算並校準 ${calibratedCount} 項盤面數據` : '已儲存今日多邊形快照');
       });
     }
@@ -2755,17 +3055,46 @@
 
       document.getElementById('openSettingsBtn').addEventListener('click', () => {
         document.getElementById('gsheetUrlInput').value = gsheetUrl;
+        document.getElementById('geminiKeysInput').value = geminiKeysRaw;
+        document.getElementById('geminiModelInput').value = geminiModel;
         document.getElementById('settingsModal').classList.add('show');
       });
-      document.getElementById('saveGsheetBtn').addEventListener('click', () => {
-        gsheetUrl = document.getElementById('gsheetUrlInput').value.trim();
-        localStorage.setItem(STORAGE_KEY_GSHEET_URL, gsheetUrl);
-        showToast(gsheetUrl ? '已儲存同步網址' : '已清除同步網址');
+      document.getElementById('saveAiConfigBtn').addEventListener('click', () => {
+        geminiKeysRaw = document.getElementById('geminiKeysInput').value.trim();
+        geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-3.8-flash';
+        localStorage.setItem(STORAGE_KEY_GEMINI_KEYS, geminiKeysRaw);
+        localStorage.setItem(STORAGE_KEY_GEMINI_MODEL, geminiModel);
+        const cnt = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
+        showToast(cnt > 0 ? `已儲存 ${cnt} 組 Gemini Key` : '已清空 API Key');
       });
+      let gsheetDebounce = null;
+      const handleGsheetUrlChange = () => {
+        const nextUrl = document.getElementById('gsheetUrlInput').value.trim();
+        if (nextUrl === gsheetUrl) return;
+        gsheetUrl = nextUrl;
+        localStorage.setItem(STORAGE_KEY_GSHEET_URL, gsheetUrl);
+        if (gsheetUrl.startsWith('https://script.google.com/')) {
+          showToast('已自動綁定網址，連線同步中...');
+          pullFromSheet(false);
+        } else if (!gsheetUrl) {
+          setSyncDot('');
+          showToast('已清除同步網址');
+        }
+      };
+      document.getElementById('gsheetUrlInput').addEventListener('input', () => {
+        clearTimeout(gsheetDebounce);
+        gsheetDebounce = setTimeout(handleGsheetUrlChange, 700);
+      });
+      document.getElementById('gsheetUrlInput').addEventListener('change', handleGsheetUrlChange);
       document.getElementById('pullGsheetBtn').addEventListener('click', () => pullFromSheet(false));
-      document.getElementById('pushAllGsheetBtn').addEventListener('click', () => syncAllToSheet());
+      document.getElementById('pushAllGsheetBtn').addEventListener('click', () => syncAllToSheet(false));
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
         document.getElementById('settingsModal').classList.remove('show');
+      });
+
+      document.getElementById('openFullGuideBtn').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.remove('show');
+        openFullGlossaryList(null);
       });
 
       document.getElementById('loadDemoBtn').addEventListener('click', () => {
@@ -2775,47 +3104,493 @@
         scalpels = demoScalpels;
         DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
         saveAll();
-        renderWeekDots();
-        renderTab1Live();
-        if (currentTab === 'market') renderWatchlist();
-        if (currentTab === 'post') { renderRadarSvg(); renderScalpelHistory(); }
+        applyActiveProfileToGlobals();
+        refreshCurrentUI();
+        syncAllToSheet(true);
         document.getElementById('settingsModal').classList.remove('show');
-        showToast('已載入 14 天完整模擬數據');
+        showToast(`已為【${getActiveProfile().name}】載入模擬數據`);
       });
 
       document.getElementById('clearAllBtn').addEventListener('click', () => {
-        if (!confirm('確定要清空目前所有模擬或測試數據，從 0.0 重新開始嗎？')) return;
+        const name = getActiveProfile()?.name || '';
+        if (!confirm(`確定要清空【${name}】的所有紀錄，從 0.0 重新開始嗎？`)) return;
         events = [];
         polygons = [];
         scalpels = [];
         DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
         saveAll();
-        renderWeekDots();
-        renderTab1Live();
-        if (currentTab === 'market') {
-          if (document.getElementById('tvDetailView').classList.contains('active')) renderDetailChartAndStats();
-          else renderWatchlist();
-        }
-        if (currentTab === 'post') { renderRadarSvg(); renderScalpelHistory(); }
+        refreshCurrentUI();
+        syncAllToSheet(true);
         document.getElementById('settingsModal').classList.remove('show');
-        showToast('數據已全部歸零');
+        showToast(`【${name}】已歸零重啟`);
       });
 
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
-        const bundle = { events, polygons, scalpels, exportedAt: new Date().toISOString() };
+        const p = getActiveProfile();
+        const bundle = { profile: p.name, events, polygons, scalpels, exportedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `star-new-reactor-${toDateStr(Date.now())}.json`;
+        a.download = `star-new-${p.name}-${toDateStr(Date.now())}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('已匯出全部 JSON 備份');
+        showToast('已匯出 JSON 備份');
+      });
+
+      // 人員切換管理
+      const renderProfileList = () => {
+        const box = document.getElementById('profileListBox');
+        box.innerHTML = profiles.map(p => `
+          <div class="profile-item-row ${p.id === activeProfileId ? 'active' : ''}" data-pid="${p.id}">
+            <div>
+              <div style="font-size:14px; font-weight:700;">${escapeHtml(p.name)} ${p.id === activeProfileId ? '<span style="font-size:11px; color:var(--accent-gold);">· 使用中</span>' : ''}</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">打點 ${p.events.length} 筆 · 多邊形 ${p.polygons.length} 次 · 解剖 ${p.scalpels.length} 則</div>
+            </div>
+            ${profiles.length > 1 ? `<button class="subtle-chip-btn" data-delpid="${p.id}" style="padding:4px 9px; font-size:11px;">刪除</button>` : ''}
+          </div>
+        `).join('');
+
+        box.querySelectorAll('.profile-item-row').forEach(row => {
+          row.addEventListener('click', (e) => {
+            if (e.target.dataset.delpid) return;
+            activeProfileId = row.dataset.pid;
+            applyActiveProfileToGlobals();
+            saveAll();
+            refreshCurrentUI();
+            if (gsheetUrl) pullFromSheet(true);
+            document.getElementById('profileModal').classList.remove('show');
+            showToast(`已切換至【${getActiveProfile().name}】`);
+          });
+        });
+
+        box.querySelectorAll('[data-delpid]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (profiles.length <= 1) return;
+            const target = profiles.find(p => p.id === btn.dataset.delpid);
+            if (!confirm(`確定刪除人員【${target.name}】的紀錄？`)) return;
+            profiles = profiles.filter(p => p.id !== btn.dataset.delpid);
+            if (activeProfileId === btn.dataset.delpid) activeProfileId = profiles[0].id;
+            applyActiveProfileToGlobals();
+            saveAll();
+            refreshCurrentUI();
+            syncProfilePayloadToSheet(target.name, [], [], [], true);
+            renderProfileList();
+          });
+        });
+      };
+
+      document.getElementById('openProfileBtn').addEventListener('click', () => {
+        renderProfileList();
+        document.getElementById('profileModal').classList.add('show');
+      });
+      document.getElementById('closeProfileBtn').addEventListener('click', () => {
+        document.getElementById('profileModal').classList.remove('show');
+      });
+      document.getElementById('addProfileBtn').addEventListener('click', () => {
+        const name = document.getElementById('newProfileNameInput').value.trim();
+        if (!name) { showToast('請輸入人員名稱'); return; }
+        const newP = { id: `p_${Date.now()}`, name, events: [], polygons: [], scalpels: [] };
+        profiles.push(newP);
+        activeProfileId = newP.id;
+        document.getElementById('newProfileNameInput').value = '';
+        applyActiveProfileToGlobals();
+        saveAll();
+        refreshCurrentUI();
+        document.getElementById('profileModal').classList.remove('show');
+        showToast(`已建立【${name}】，從 0.0 開始！`);
       });
     }
 
     // =========================================================
-    // 9. 啟動初始化
+    // 9. 隨行小字典祕書 (Glossary Engine)
+    // =========================================================
+    const GLOSSARY = {
+      index_base: {
+        title: '內在總指數（基準 0.0）',
+        stock: '等同於加權大盤指數；差別在於股市追求無上限上漲，而本系統以「0.0 平盤」為自洽平衡中心。',
+        reactor: '正負數反映的是「偏離平靜的程度」。打黑向下扣減代表受廢熱衝擊；打白或執行解剖則將指數拉回 0.0 中軸。',
+        watch: '觀察自己是否長期停在深負區，或反覆衝破 +2.0 亢奮過熱；真正的穩定，是能貼近中軸 0.0 穩步遊走。'
+      },
+      intraday_line: {
+        title: '今日即時走勢線',
+        stock: '如同股市盤中五分鐘分時圖，即時記錄每一次打點後的軌跡與位置。',
+        reactor: '中間虛線為 0.0 平盤基準，淡淡的灰帶是 ±2.0 安全通道。每點一次黑或白，曲線就會立刻跳動反映。',
+        watch: '注意盤中是否出現突然垂直急殺，以及到了傍晚是否有機會透過自洽或「?」解剖拉回安全帶內。'
+      },
+      open_price: {
+        title: '開盤（昨日餘震折半）',
+        stock: '股市每日開市第一筆成交價；跳空開高或開低反映隔夜累積的買賣情緒。',
+        reactor: '本系統每天早晨自動承接「前一日收盤價的 50%」作為今日開盤基準（隔夜半衰期折返），不會無情歸零。',
+        watch: '如果昨天大跌收在 -4.0，今天一早開盤就會是 -2.0——提醒自己今日是帶著昨日餘震開場，無須過度苛責自己。'
+      },
+      close_price: {
+        title: '收盤（當日結算落點）',
+        stock: '股市收市前的最後定價，代表多空雙方一天交戰後的最終共識。',
+        reactor: '一天打點、多邊形校準或「?」事實解剖完成後的最終位置，也是計算 7 日均線與明天開盤基準的依據。',
+        watch: '盤中跌再深都只是過程，真正重要的是「收盤前你有沒有把自己從劇本裡拉回來」。'
+      },
+      high_low_wick: {
+        title: '最高 / 最低（K 線上下影線）',
+        stock: 'K 棒上下伸出的細線，代表盤中曾觸及的極端價位，最後卻未能停留在該處。',
+        reactor: '「下影線」越長，代表白天遭遇強烈事件打黑跌深，但事後靠打白或「?」解剖成功止跌回穩。',
+        watch: '看到長下影線不必懊惱震盪大，那反而是你具備「當天修復韌性」的物理鐵證。'
+      },
+      volume: {
+        title: '成交量（今日震盪次數）',
+        stock: '某段時間內的買賣交易筆數。常言「量縮價穩」或「爆量洗盤」。',
+        reactor: '紀錄你一天之內主動點擊黑、白方塊或結算介入的總次數。',
+        watch: '若某天收盤看似在 0.0，但成交量高達 8 次以上，代表那天並非真平靜，而是整天在跟自己劇烈拔河。'
+      },
+      ma7: {
+        title: '7日均線（金線 · 信任趨勢）',
+        stock: '過去連續 7 天收盤價的平均值連線，用來過濾單日暴漲暴跌雜訊、看清中期方向。',
+        reactor: '對應內在的長期定力軸線。單日打黑一次沒關係，這條金線反映的是你這週的整體底氣是否趨於平穩。',
+        watch: '當單日 K 棒能穩定圍繞 7 日均線窄幅波動，代表情緒擺盪正在被有效收斂。'
+      },
+      safe_band: {
+        title: '安全通道帶（±2.0）',
+        stock: '類似布林通道或盤整區間上下緣；價格衝破通道往往意味著超買或超賣乖離。',
+        reactor: '代表人類運作的健康合理張力窗口：跌破 -2.0 是廢熱超標；衝破 +2.0 則是過度亢奮或強裝正能量的「正乖離過熱」。',
+        watch: '觀察 K 線是否大部分時間留在 ±2.0 通道內；一旦衝出上下邊界，就當成客觀的警示燈號即可。'
+      },
+      half_life: {
+        title: '平均止跌修復期（半衰期）',
+        stock: '類似股市跌破支撐後的「回測修復天數」或反彈耗時。',
+        reactor: '系統自動計算每當你被打黑跌破 -1.2 後，平均需要幾小時才能回到 -0.3 平盤附近。',
+        watch: '無須追求永遠不跌，只要觀察這個「修復小時數」有沒有隨著幾週使用而越來越短，就是最強的自我進化證明。'
+      },
+      radar_poly: {
+        title: '八維受力多邊形（+5 ~ -5）',
+        stock: '如同觀察八大產業板塊的強弱輪動，找出今天是哪一個板塊拖累大盤或撐住指數。',
+        reactor: '中間虛線圈為平盤 0.0。往圓心凹陷（負分 0 ~ -5）代表黑方耗損拉扯；往外圈凸出（正分 0 ~ +5）代表白方支撐或正乖離。',
+        watch: '打開「歷史均線（橘色虛線）」對照，若某幾個維度長期往圓心凹陷成一個缺口，就是目前核心內耗來源。'
+      },
+      '長下影線止跌': {
+        title: '股票語言：長下影線止跌',
+        stock: '盤中一度遭到大幅拋售下殺，但低檔湧入強勁買盤，收盤拉回開盤價上方，留下長長的下影線。',
+        reactor: '代表你今天白天曾因外在刺激大幅打黑下探，但後續透過清醒覺察或「?」事實解剖成功護盤回穩。',
+        watch: '代表修復能力正在啟動——今天經歷過衝擊，但你沒有讓自己繼續往下滾雪球。'
+      },
+      '開高走低': {
+        title: '股票語言：開高走低',
+        stock: '開盤時維持在高檔平盤，但盤中賣壓不斷湧現，一路下跌至最低點作收。',
+        reactor: '早盤還算平穩，但隨著一天或這幾週進行，在該維度上連續承受黑方耗損且尚未出現拉回動作。',
+        watch: '這只是客觀指出「重心持續下移」，可以打開該維度看看是不是缺乏了盤後的「?」事實剝離。'
+      },
+      '爆量洗盤': {
+        title: '股票語言：爆量洗盤',
+        stock: '當日成交量異常放大，股價上沖下洗劇烈，但收盤卻跟開盤相距不遠，多空雙方耗費大量力氣。',
+        reactor: '今天點黑點白的次數極高（4 次以上），雖然最後勉強回到基準線，但內在其實反覆翻攪消耗了不少廢熱。',
+        watch: '注意「看似平盤背後的體力消耗」，檢視究竟是什麼反覆引動你在同一天內不斷打點。'
+      },
+      '量縮價穩': {
+        title: '股票語言：量縮價穩',
+        stock: '市場交投清淡、波動極小，價格穩穩守在安全區間內，沒有多餘的追殺或搶進。',
+        reactor: '今天打點次數少（1～2 次），且幅度平穩留在 ±1.5 以內，沒有無謂的情緒起伏。',
+        watch: '這是內在秩序最省能的狀態，保持正常生活節奏即可。'
+      },
+      '破底翻': {
+        title: '股票語言：破底翻',
+        stock: '股價一度跌破前波低點引發恐慌，隨後卻迅速拉出一根強勁白 K 棒站回基準線之上。',
+        reactor: '承接了偏低的負向開盤（-1.2 以下），但今天卻強勢發力拉回 0.0 以上，完成顯著的自我反轉。',
+        watch: '觀察是什麼具體的動作或念頭轉折，讓原本低迷的慣性被成功反轉。'
+      },
+      '劇烈十字星': {
+        title: '股票語言：劇烈十字星',
+        stock: 'K 棒上下影線都很長、中間實體很窄，顯示盤中同時出現過極端大漲與極端大跌。',
+        reactor: '代表同一天之內經歷過強烈的拉扯——一會兒大幅打黑崩落，一會兒又猛力打白拉抬。',
+        watch: '觀察這兩種極端擺盪是否其實源自同一個人或同一個內在執念。'
+      },
+      '正乖離過熱': {
+        title: '股票語言：正乖離過熱',
+        stock: '股價短線急漲並大幅脫離均線與通道上緣，往往伴隨過熱後的拉回風險。',
+        reactor: '指數衝破 +2.0 上緣。在本系統裡，「過度高亢、刻意逼自己一直正向打白」同樣是偏離 0.0 平衡態的訊號。',
+        watch: '檢視目前的「白」是真的平靜自洽，還是帶著焦慮或用力過猛的假性樂觀。'
+      },
+      '無量橫盤': {
+        title: '股票語言：無量橫盤',
+        stock: '沒有顯著交易量，價格就穩穩貼在平盤線上幾乎不動。',
+        reactor: '近幾日與今日都在 0.0 基準附近沒有任何大起大落。',
+        watch: '維持真空觀察即可。'
+      },
+      '量縮整理': {
+        title: '股票語言：量縮整理',
+        stock: '交易冷清、暫時沒有新的方向性表態，市場正在消化前幾日的波動。',
+        reactor: '今日尚無打點紀錄，承接著前幾日的餘波靜靜等待。',
+        watch: '若感到其實心裡有暗流卻沒紀錄，可至 Tab 3 拉動八維多邊形做盤後補核。'
+      },
+      '溫和回穩': {
+        title: '股票語言：溫和回穩',
+        stock: '收盤高於開盤，買氣穩定把價格往上推進，走勢溫和而有秩序。',
+        reactor: '今日自洽力道大於廢熱消耗，重心朝向中軸平穩修復。',
+        watch: '觀察是什麼樣的實作或視角轉換帶來了這份回穩。'
+      },
+      '震盪整理': {
+        title: '股票語言：震盪整理',
+        stock: '價格在區間內小幅來回擺動，沒有形成明確的單邊突破或下殺。',
+        reactor: '今日出現些許黑白波動，整體還在安全通道內消化中。',
+        watch: '持續如實記錄，靜待盤面自然沉澱出方向。'
+      },
+      '等待開盤': {
+        title: '股票語言：等待開盤',
+        stock: '尚未有交易紀錄前的靜止狀態。',
+        reactor: '此人員帳本目前還是純淨空白 0.0，準備好隨時開始第一筆打點。',
+        watch: '在任何時刻輕點黑或白，盤面就會開始為你運作。'
+      }
+    };
+
+    let lastGlossaryTargetEl = null;
+
+    function positionGlossaryFloating(targetEl) {
+      const backdrop = document.getElementById('glossaryBackdrop');
+      const ring = document.getElementById('coachSpotlightRing');
+      const svg = document.getElementById('coachLeaderSvg');
+      const card = document.getElementById('glossaryCard');
+
+      if (!targetEl || !targetEl.getBoundingClientRect) {
+        backdrop.classList.add('centered');
+        ring.style.display = 'none';
+        svg.style.display = 'none';
+        card.style.left = '';
+        card.style.top = '';
+        return;
+      }
+
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) {
+        backdrop.classList.add('centered');
+        ring.style.display = 'none';
+        svg.style.display = 'none';
+        return;
+      }
+
+      backdrop.classList.remove('centered');
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // 1. 原處高精度圈選框（保留原位置透視不遮蔽）
+      const padX = 6, padY = 4;
+      const rLeft = Math.max(4, rect.left - padX);
+      const rTop = Math.max(4, rect.top - padY);
+      const rW = Math.min(vw - rLeft - 4, rect.width + padX * 2);
+      const rH = rect.height + padY * 2;
+
+      ring.style.display = 'block';
+      ring.style.left = `${rLeft}px`;
+      ring.style.top = `${rTop}px`;
+      ring.style.width = `${rW}px`;
+      ring.style.height = `${rH}px`;
+
+      // 2. 計算不擋住目標的懸浮卡片座標
+      card.style.left = '14px';
+      card.style.top = '14px';
+      const cardW = card.offsetWidth;
+      const cardH = card.offsetHeight;
+
+      const spaceBelow = vh - (rTop + rH) - 14;
+      const spaceAbove = rTop - 14;
+      const placeBelow = spaceBelow >= cardH + 26 || spaceBelow >= spaceAbove;
+
+      let cardTop;
+      if (placeBelow) {
+        cardTop = Math.min(vh - cardH - 14, rTop + rH + 28);
+      } else {
+        cardTop = Math.max(14, rTop - cardH - 28);
+      }
+      const targetCx = rLeft + rW / 2;
+      const cardLeft = Math.max(14, Math.min(vw - cardW - 14, targetCx - cardW / 2));
+
+      card.style.left = `${cardLeft}px`;
+      card.style.top = `${cardTop}px`;
+
+      // 3. 繪製動態 SVG 弧形導線連接圈選目標與卡片
+      svg.style.display = 'block';
+      svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+
+      const sx = Math.max(rLeft + 10, Math.min(rLeft + rW - 10, targetCx));
+      const sy = placeBelow ? (rTop + rH) : rTop;
+      const ex = Math.max(cardLeft + 20, Math.min(cardLeft + cardW - 20, targetCx));
+      const ey = placeBelow ? cardTop : (cardTop + cardH);
+      const midY = (sy + ey) / 2;
+      const dStr = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${sx.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+
+      svg.innerHTML = `
+        <path id="coachLeaderPath" d="${dStr}" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="1.5" stroke-linecap="round" />
+        <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.5" fill="#e63946" stroke="#ffffff" stroke-width="1.2" />
+        <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.8" fill="#ffffff" />
+      `;
+      const pathEl = document.getElementById('coachLeaderPath');
+      const len = pathEl.getTotalLength();
+      pathEl.style.strokeDasharray = len;
+      pathEl.style.strokeDashoffset = len;
+      pathEl.getBoundingClientRect();
+      pathEl.style.transition = 'stroke-dashoffset 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+      pathEl.style.strokeDashoffset = '0';
+    }
+
+    function openGlossary(termKey, targetEl = lastGlossaryTargetEl) {
+      lastGlossaryTargetEl = targetEl;
+      const entry = GLOSSARY[termKey] || GLOSSARY['index_base'];
+      document.getElementById('glTitle').textContent = entry.title;
+      document.getElementById('glBody').innerHTML = `
+        <div class="gl-sec">
+          <div class="gl-sec-label">在股票世界</div>
+          <div class="gl-sec-text">${entry.stock}</div>
+        </div>
+        <div class="gl-sec">
+          <div class="gl-sec-label">在焫塔爐</div>
+          <div class="gl-sec-text">${entry.reactor}</div>
+        </div>
+        <div class="gl-sec" style="margin-bottom:0;">
+          <div class="gl-sec-label">自我觀察切入點</div>
+          <div class="gl-sec-text">${entry.watch}</div>
+        </div>
+      `;
+      document.getElementById('glossaryBackdrop').classList.add('show');
+      requestAnimationFrame(() => positionGlossaryFloating(targetEl));
+    }
+
+    function openFullGlossaryList(targetEl = null) {
+      lastGlossaryTargetEl = targetEl;
+      document.getElementById('glTitle').textContent = '📖 看盤與術語指南總覽';
+      const keys = Object.keys(GLOSSARY);
+      document.getElementById('glBody').innerHTML = `
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">點擊任何項目即可展開「股票 × 焫塔爐」白話對照：</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${keys.map(k => `<button class="micro-chip" onclick="openGlossary('${k}', lastGlossaryTargetEl)">${GLOSSARY[k].title.replace('股票語言：', '')}</button>`).join('')}
+        </div>
+      `;
+      document.getElementById('glossaryBackdrop').classList.add('show');
+      requestAnimationFrame(() => positionGlossaryFloating(targetEl));
+    }
+
+    // =========================================================
+    // 10. 多組 Gemini API Key 輪替盤面照映引擎
+    // =========================================================
+    async function runAiAnalysis(scope) {
+      const keys = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (keys.length === 0) {
+        showToast('請先點擊右上角 ⚙ 填入至少一組 Gemini API Key');
+        document.getElementById('gsheetUrlInput').value = gsheetUrl;
+        document.getElementById('geminiKeysInput').value = geminiKeysRaw;
+        document.getElementById('geminiModelInput').value = geminiModel;
+        document.getElementById('settingsModal').classList.add('show');
+        return;
+      }
+
+      const isRadarScope = scope === 'radar';
+      const targetId = isRadarScope ? 'ALL' : currentDetailTarget;
+      const targetName = targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId);
+
+      document.getElementById('aiModalTitle').textContent = isRadarScope ? '✦ AI 八維受力照映' : `✦ AI 照映：${targetName}`;
+      document.getElementById('aiMetaLine').textContent = `模型：${geminiModel} · 正在打包盤面數據送往分析...`;
+      document.getElementById('aiOutputBox').textContent = '正在分析線型、修復半衰期與八維受力結構，請稍候...';
+      document.getElementById('aiModal').classList.add('show');
+
+      const bars = buildDailySeries(targetId, 14).slice(-14);
+      const idiom = evaluateStockIdiom(bars, targetName);
+      const hl = calcHalfLifeHours(targetId);
+      const avgPoly = getAvgPolygonValues();
+      const dimSnapshot = DIMENSIONS.map(d => ({
+        dim: d.name,
+        todayRadar: currentRadarValues[d.id] || 0,
+        avgRadar: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
+      }));
+      const recentScalpels = scalpels.slice(0, 3).map(s => ({
+        date: toDateStr(s.ts),
+        dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤',
+        timeLoc: s.timeLoc,
+        fact: s.fact
+      }));
+
+      const payloadData = {
+        profile: getActiveProfile()?.name || '測試者',
+        target: targetName,
+        currentIdiomTag: idiom.tag,
+        avgHalfLifeHours: hl,
+        recent14DaysOHLC: bars.map(b => ({
+          date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7
+        })),
+        eightDimensionsRadar_minus5_to_plus5: dimSnapshot,
+        recentNeutralQuestionMarkFacts: recentScalpels
+      };
+
+      const systemPrompt = `你是一位融合「股市技術分析」與「客觀自我觀察」的盤面照映分析師。你正在解讀的不是金融市場，而是使用者將日常心理起伏化為黑白打點與八維度受力後，以股票架構呈現的「內在股市觀測圖」。
+
+【核心規則與世界觀定義（務必精準遵守）】
+1. 基準翻轉鐵律：真實股市追求無限上漲，但本系統以「0.0 平盤中軸（±2.0 安全通道內）」為健康自洽態。
+   - 負值（黑）：代表受壓、廢熱耗損、內在拉扯。
+   - 正值過度衝破 +2.0（正乖離過熱）：並不代表「賺大錢」，而是過度亢奮、用力過猛或強裝平靜的假性偏離！
+2. 各圖表元素意義：
+   - 開盤＝承接昨日收盤 50% 的隔夜餘震。
+   - 下影線＝盤中遭遇黑方打壓跌深，但後續靠自我拉回或「?」事實解剖成功止跌的修復韌性。
+   - 成交量＝當日主動介入打點的次數（區分「量縮真平靜」與「爆量拉扯洗盤」）。
+   - MA7（7日均線）＝近期情緒慣性中軸。
+   - 修復半衰期＝每次跌破 -1.2 后回到 -0.3 所需的平均小時數。
+   - 八維受力多邊形（-5 到 +5，0為中軸）：負數代表該關係面向往內凹陷耗損，正數代表支撐或過度投入。
+   - 「?」事實解剖：只記錄被剝離劇本後的純物理事實與時空座標。
+3. 語言邊界（四不毀原則）：
+   - 絕對禁止扮演心理諮商師或心靈導師！
+   - 嚴禁出現「你辛苦了」、「放寬心」、「建議深呼吸/運動/多跟爸爸溝通」等安慰劑或處方建議。
+   - 全程使用冷靜、銳利、直白好懂的「股市術語 × 客觀事實」白話說明。
+
+【請嚴格依照以下四個標題結構輸出】
+1. 【一句話盤面定調】：用直白的股市白話概括目前這張圖的格局。
+2. 【線型背後的 2 個隱藏訊號】：抓出肉眼容易忽略的組合數據訊號（如量價關係、影線有無、半衰期變化等）。
+3. 【八維引力與結構聯動】：指出波動主要集中在哪幾個維度，是局部黑K還是全面震盪，以及「?」事實與盤面的對應。
+4. 【一個留白觀察提問】：不給答案與建議，只提出 1 個能幫使用者看清自身運作盲點的冷靜問題。`;
+
+      const userText = `請分析以下這份內在股市與八維度觀測數據：\n${JSON.stringify(payloadData, null, 2)}`;
+
+      let successText = null;
+      let usedIdx = -1;
+      let lastErr = '';
+
+      for (let attempt = 0; attempt < keys.length; attempt++) {
+        const idx = (lastUsedKeyIdx + attempt) % keys.length;
+        const key = keys[idx];
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              generationConfig: { temperature: 0.45 }
+            })
+          });
+
+          const data = await res.json();
+          if (res.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+            successText = data.candidates[0].content.parts[0].text.trim();
+            usedIdx = idx;
+            lastUsedKeyIdx = (idx + 1) % keys.length;
+            break;
+          } else {
+            lastErr = data.error?.message || `HTTP ${res.status}`;
+          }
+        } catch (err) {
+          lastErr = err.message || '網路請求異常';
+        }
+      }
+
+      if (successText) {
+        document.getElementById('aiMetaLine').textContent = `使用第 ${usedIdx + 1} 組 Key (${geminiModel}) · 照映標的：${targetName}`;
+        document.getElementById('aiOutputBox').textContent = successText;
+      } else {
+        document.getElementById('aiMetaLine').textContent = `全部 ${keys.length} 組 Key 嘗試均未成功`;
+        document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${lastErr}\n\n請至設定 ⚙ 檢查 API Key 是否有效，或確認模型名稱（如 gemini-3.8-flash / gemini-3.5-flash）是否可用。`;
+      }
+    }
+
+    // =========================================================
+    // 11. 啟動初始化
     // =========================================================
     document.addEventListener('DOMContentLoaded', () => {
       loadAll();
@@ -2862,6 +3637,46 @@
           chartRangeDays = Number(btn.dataset.range);
           renderDetailChartAndStats();
         });
+      });
+
+      // 隨行小字典祕書點擊委派
+      document.addEventListener('click', (e) => {
+        const dynEl = e.target.closest('[data-dynamic-term]');
+        if (dynEl) {
+          const term = dynEl.textContent.trim();
+          if (GLOSSARY[term]) openGlossary(term, dynEl);
+          else openFullGlossaryList(dynEl);
+          return;
+        }
+        const termEl = e.target.closest('[data-term]');
+        if (termEl) {
+          openGlossary(termEl.dataset.term, termEl);
+        }
+      });
+
+      document.getElementById('openGuideFromDetail').addEventListener('click', (e) => {
+        openFullGlossaryList(e.currentTarget);
+      });
+      document.getElementById('closeGlossaryBtn').addEventListener('click', () => {
+        document.getElementById('glossaryBackdrop').classList.remove('show');
+      });
+      document.getElementById('glossaryBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'glossaryBackdrop' || e.target.id === 'coachLeaderSvg') {
+          document.getElementById('glossaryBackdrop').classList.remove('show');
+        }
+      });
+
+      // AI 盤面照映綁定
+      document.getElementById('aiAnalyzeDetailBtn').addEventListener('click', () => runAiAnalysis('detail'));
+      document.getElementById('aiAnalyzeRadarBtn').addEventListener('click', () => runAiAnalysis('radar'));
+      document.getElementById('closeAiModalBtn').addEventListener('click', () => {
+        document.getElementById('aiModal').classList.remove('show');
+      });
+      document.getElementById('copyAiOutputBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById('aiOutputBox').textContent);
+          showToast('已複製照映結果');
+        } catch { showToast('複製失敗'); }
       });
 
       window.addEventListener('resize', () => {
