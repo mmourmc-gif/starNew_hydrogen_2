@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000000'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23ffffff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23e63946'/%3E%3C/svg%3E" />
   <title>焫塔爐 ⓐ Star-New Reactor</title>
   <!-- 鎖定 TradingView Lightweight Charts v4.2.1 穩定版本 -->
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
@@ -1871,33 +1872,69 @@
       return syncProfilePayloadToSheet(pName, events, polygons, scalpels, silent);
     }
 
+    async function syncDeleteProfileOnSheet(pName) {
+      if (!gsheetUrl) return;
+      setSyncDot('syncing');
+      try {
+        const res = await fetch(gsheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete_profile', profile: pName })
+        });
+        setSyncDot(res.ok ? 'synced' : 'error');
+      } catch (err) {
+        setSyncDot('error');
+      }
+    }
+
     async function pullFromSheet(silent = false) {
       if (!gsheetUrl) { if (!silent) showToast('請先填入同步網址'); return; }
-      const pName = getActiveProfile()?.name || '預設';
       setSyncDot('syncing');
-      if (!silent) showToast(`正在從試算表讀取【${pName}】...`);
+      if (!silent) showToast('正在從試算表同步全部人員...');
       try {
-        const res = await fetch(`${gsheetUrl}?action=pull&profile=${encodeURIComponent(pName)}&t=${Date.now()}`);
+        const res = await fetch(`${gsheetUrl}?action=pull&t=${Date.now()}`);
         const data = await res.json();
         if (!data || data.status !== 'ok') { setSyncDot('error'); return; }
 
-        const hasCloudData = (data.events && data.events.length > 0) ||
-          (data.polygons && data.polygons.length > 0) ||
-          (data.scalpels && data.scalpels.length > 0);
+        const allEvents = data.events || [];
+        const allPolygons = data.polygons || [];
+        const allScalpels = data.scalpels || [];
+        const cloudNames = new Set(data.availableProfiles || []);
+        allEvents.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
+        allPolygons.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
+        allScalpels.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
 
         setSyncDot('synced');
-        if (!hasCloudData) {
-          if (!silent) showToast(`試算表尚無【${pName}】的資料，後續異動將自動寫入`);
+        if (cloudNames.size === 0) {
+          if (!silent) showToast('雲端試算表目前為空白，後續異動將自動寫入');
           return;
         }
 
-        events = (data.events || []).sort((a, b) => a.ts - b.ts);
-        polygons = data.polygons || [];
-        scalpels = (data.scalpels || []).sort((a, b) => b.ts - a.ts);
-        saveAll();
+        cloudNames.forEach(cName => {
+          const pEv = allEvents.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => rest).sort((a, b) => a.ts - b.ts);
+          const pPoly = allPolygons.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => rest);
+          const pSc = allScalpels.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => rest).sort((a, b) => b.ts - a.ts);
+
+          const existing = profiles.find(p => p.name === cName);
+          if (existing) {
+            existing.events = pEv;
+            existing.polygons = pPoly;
+            existing.scalpels = pSc;
+          } else {
+            profiles.push({
+              id: `p_cloud_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: cName,
+              events: pEv,
+              polygons: pPoly,
+              scalpels: pSc
+            });
+          }
+        });
+
         applyActiveProfileToGlobals();
+        saveAll();
         refreshCurrentUI();
-        if (!silent) showToast(`已同步【${pName}】最新雲端紀錄`);
+        if (!silent) showToast(`已同步雲端 ${cloudNames.size} 位人員紀錄`);
       } catch (err) {
         setSyncDot('error');
         if (!silent) showToast('讀取失敗，請確認部署權限為「所有人」');
@@ -3375,7 +3412,7 @@
             applyActiveProfileToGlobals();
             saveAll();
             refreshCurrentUI();
-            syncProfilePayloadToSheet(target.name, [], [], [], true);
+            syncDeleteProfileOnSheet(target.name);
             renderProfileList();
           });
         });
@@ -3384,6 +3421,7 @@
       document.getElementById('openProfileBtn').addEventListener('click', () => {
         renderProfileList();
         document.getElementById('profileModal').classList.add('show');
+        if (gsheetUrl) pullFromSheet(true).then(() => renderProfileList());
       });
       document.getElementById('closeProfileBtn').addEventListener('click', () => {
         document.getElementById('profileModal').classList.remove('show');
@@ -3398,6 +3436,7 @@
         applyActiveProfileToGlobals();
         saveAll();
         refreshCurrentUI();
+        syncAllToSheet(true);
         document.getElementById('profileModal').classList.remove('show');
         showToast(`已建立【${name}】，從 0.0 開始！`);
       });
