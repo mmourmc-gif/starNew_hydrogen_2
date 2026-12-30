@@ -4182,7 +4182,7 @@
         renderDetailChartAndStats();
       });
 
-      document.getElementById('tfPills .tf-btn').forEach(btn => {
+      document.querySelectorAll('#tfPills .tf-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#tfPills .tf-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
