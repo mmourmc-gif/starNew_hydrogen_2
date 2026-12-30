@@ -1441,6 +1441,54 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+
+    .ai-headline {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .ai-hl-card {
+      background: #141418;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .ai-hl-card:active { background: rgba(255, 255, 255, 0.08); border-color: var(--border-strong); }
+    .ai-hl-title { font-size: 12.5px; font-weight: 700; color: var(--accent-gold); margin-bottom: 3px; }
+    .ai-hl-desc { font-size: 12.5px; color: #e4e4e7; line-height: 1.45; }
+    .ai-question-box {
+      font-size: 12.5px;
+      color: #d4d4d8;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 2px solid var(--accent-red);
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+    .ai-hist-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #09090b;
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .ai-hist-item:active { background: rgba(255, 255, 255, 0.06); }
+    .tour-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -1849,7 +1897,11 @@
       </div>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;" id="aiMetaLine">正在整理數據...</div>
       <div class="ai-output-box" id="aiOutputBox">分析生成中，請稍候...</div>
-      <button class="secondary-cta" style="margin-top:12px;" id="copyAiOutputBtn">複製照映結果</button>
+      <button class="primary-cta" style="margin-top:10px; display:none;" id="aiTourStartBtn">▶ 在圖上逐一圈出導覽</button>
+      <div id="aiHistoryWrap" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:none;">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">☁ 已存雲端之照映紀錄</div>
+        <div id="aiHistoryList" style="max-height:140px; overflow-y:auto;"></div>
+      </div>
     </div>
   </div>
 
@@ -1890,12 +1942,14 @@
     let events = [];
     let polygons = [];
     let scalpels = [];
+    let aiLogs = [];
 
     let currentTab = 'tap';
     let currentDetailTarget = 'ALL';
     let chartMode = 'area';
     let chartRangeDays = 14;
     let tvChart = null;
+    let lastDetailChartCtx = null;
     let bloomTimer = null;
     let lastAddedEventId = null;
     let selectedTapDate = '';
@@ -1916,12 +1970,21 @@
       return profiles.find(p => p.id === activeProfileId) || profiles[0];
     }
 
+    function normalizeDateStr(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? s : toDateStr(d.getTime());
+    }
+
     function applyActiveProfileToGlobals() {
       const p = getActiveProfile();
       if (!p) return;
       events = (p.events || []).sort((a, b) => a.ts - b.ts);
-      polygons = p.polygons || [];
+      polygons = (p.polygons || []).map(pg => ({ ...pg, date: normalizeDateStr(pg.date) }));
       scalpels = (p.scalpels || []).sort((a, b) => b.ts - a.ts);
+      aiLogs = (p.aiLogs || []).sort((a, b) => b.ts - a.ts);
       selectedTapDate = toDateStr(Date.now());
       selectedRadarDate = toDateStr(Date.now());
       selectedIntradayEvId = null;
@@ -1930,7 +1993,8 @@
     }
 
     function loadRadarValuesForDate(dateStr) {
-      const targetPoly = polygons.find(pg => pg.date === dateStr);
+      const norm = normalizeDateStr(dateStr);
+      const targetPoly = polygons.find(pg => normalizeDateStr(pg.date) === norm);
       DIMENSIONS.forEach(d => {
         currentRadarValues[d.id] = targetPoly ? Number(targetPoly.values[d.id] || 0) : 0;
       });
@@ -1959,6 +2023,7 @@
         p.events = events;
         p.polygons = polygons;
         p.scalpels = scalpels;
+        p.aiLogs = aiLogs;
       }
       localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
       localStorage.setItem(STORAGE_KEY_ACTIVE_PROFILE, activeProfileId);
@@ -1988,7 +2053,7 @@
       }
     }
 
-    async function syncProfilePayloadToSheet(pName, pEvents, pPolygons, pScalpels, silent = false) {
+    async function syncProfilePayloadToSheet(pName, pEvents, pPolygons, pScalpels, pAiLogs = [], silent = false) {
       if (!gsheetUrl) { if (!silent) showToast('請先填入 Google Sheet 同步網址'); return; }
       setSyncDot('syncing');
       if (!silent) showToast(`正在同步【${pName}】的數據...`);
@@ -1996,7 +2061,7 @@
         const res = await fetch(gsheetUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sync_all', profile: pName, events: pEvents, polygons: pPolygons, scalpels: pScalpels })
+          body: JSON.stringify({ action: 'sync_all', profile: pName, events: pEvents, polygons: pPolygons, scalpels: pScalpels, aiLogs: pAiLogs })
         });
         const data = await res.json();
         if (data && data.status === 'ok') {
@@ -2014,7 +2079,7 @@
 
     async function syncAllToSheet(silent = false) {
       const pName = getActiveProfile()?.name || '預設';
-      return syncProfilePayloadToSheet(pName, events, polygons, scalpels, silent);
+      return syncProfilePayloadToSheet(pName, events, polygons, scalpels, aiLogs, silent);
     }
 
     async function syncDeleteProfileOnSheet(pName) {
@@ -2044,10 +2109,12 @@
         const allEvents = data.events || [];
         const allPolygons = data.polygons || [];
         const allScalpels = data.scalpels || [];
+        const allAiLogs = data.aiLogs || [];
         const cloudNames = new Set(data.availableProfiles || []);
         allEvents.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
         allPolygons.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
         allScalpels.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
+        allAiLogs.forEach(r => { if (r.profile) cloudNames.add(r.profile); });
 
         setSyncDot('synced');
         if (cloudNames.size === 0) {
@@ -2057,21 +2124,24 @@
 
         cloudNames.forEach(cName => {
           const pEv = allEvents.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => rest).sort((a, b) => a.ts - b.ts);
-          const pPoly = allPolygons.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => rest);
+          const pPoly = allPolygons.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => ({ ...rest, date: normalizeDateStr(rest.date) }));
           const pSc = allScalpels.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => rest).sort((a, b) => b.ts - a.ts);
+          const pAi = allAiLogs.filter(r => (r.profile || '預設紀錄') === cName).map(({ profile, ...rest }) => ({ ...rest, targetDate: normalizeDateStr(rest.targetDate) })).sort((a, b) => b.ts - a.ts);
 
           const existing = profiles.find(p => p.name === cName);
           if (existing) {
             existing.events = pEv;
             existing.polygons = pPoly;
             existing.scalpels = pSc;
+            existing.aiLogs = pAi;
           } else {
             profiles.push({
               id: `p_cloud_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               name: cName,
               events: pEv,
               polygons: pPoly,
-              scalpels: pSc
+              scalpels: pSc,
+              aiLogs: pAi
             });
           }
         });
@@ -2195,13 +2265,14 @@
             name: '預設紀錄',
             events: JSON.parse(oldEv || '[]'),
             polygons: JSON.parse(oldPoly || '[]'),
-            scalpels: JSON.parse(oldSc || '[]')
+            scalpels: JSON.parse(oldSc || '[]'),
+            aiLogs: []
           }];
         } else {
           const { demoEvents, demoPolygons, demoScalpels } = generateDemoDataset();
           profiles = [
-            { id: 'p_demo', name: '模擬示範', events: demoEvents, polygons: demoPolygons, scalpels: demoScalpels },
-            { id: 'p_xiaoda', name: '小大 (從0開始)', events: [], polygons: [], scalpels: [] }
+            { id: 'p_demo', name: '模擬示範', events: demoEvents, polygons: demoPolygons, scalpels: demoScalpels, aiLogs: [] },
+            { id: 'p_xiaoda', name: '小大 (從0開始)', events: [], polygons: [], scalpels: [], aiLogs: [] }
           ];
         }
       }
@@ -2960,7 +3031,10 @@
         color: b.close >= b.open ? 'rgba(244, 244, 245, 0.25)' : 'rgba(230, 57, 70, 0.32)'
       })));
 
-      const notedBars = displayBars.map(b => ({
+      lastDetailChartCtx = { bars: displayBars, mainSeries };
+
+      const notedBars = displayBars.filter(b => b.notes && b.notes.length > 0);
+      const markers = notedBars.map(b => ({
         time: b.time,
         position: b.close < 0 ? 'belowBar' : 'aboveBar',
         color: '#d4a373',
@@ -3074,7 +3148,7 @@
       const isToday = selectedRadarDate === todayStr;
 
       const selectEl = document.getElementById('radarDateSelect');
-      const sortedPolys = polygons.slice().sort((a, b) => b.date.localeCompare(a.date));
+      const sortedPolys = polygons.map(p => ({ ...p, date: normalizeDateStr(p.date) })).sort((a, b) => b.date.localeCompare(a.date));
       const opts = [];
       const hasTodayPoly = sortedPolys.some(p => p.date === todayStr);
       opts.push({
@@ -3158,13 +3232,16 @@
         const a = angleAt(i);
         const v = currentRadarValues[d.id] || 0;
         const r = valToRadius(v);
-        return { x: RADAR_CX + Math.cos(a) * r, y: RADAR_CY + Math.sin(a) * r, val: v };
+        return { id: d.id, x: RADAR_CX + Math.cos(a) * r, y: RADAR_CY + Math.sin(a) * r, val: v };
       });
       const currPts = currCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
       const knobsHtml = currCoords.map(c => {
         const fill = c.val <= -2 ? '#e63946' : (c.val > 2 ? '#d4a373' : '#ffffff');
-        return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${fill}" stroke="rgba(0,0,0,0.85)" stroke-width="1.2" />`;
+        return `
+          <circle data-radar-focus="${c.id}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="15" fill="transparent" style="pointer-events:none;" />
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${fill}" stroke="rgba(0,0,0,0.85)" stroke-width="1.2" />
+        `;
       }).join('');
 
       svg.innerHTML = `
@@ -3599,6 +3676,7 @@
         events = [];
         polygons = [];
         scalpels = [];
+        aiLogs = [];
         DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
         saveAll();
         refreshCurrentUI();
@@ -3622,6 +3700,7 @@
             existing.events = Array.isArray(data.events) ? data.events : [];
             existing.polygons = Array.isArray(data.polygons) ? data.polygons : [];
             existing.scalpels = Array.isArray(data.scalpels) ? data.scalpels : [];
+            existing.aiLogs = Array.isArray(data.aiLogs) ? data.aiLogs : [];
             activeProfileId = existing.id;
           } else {
             const newP = {
@@ -3629,7 +3708,8 @@
               name: pName,
               events: Array.isArray(data.events) ? data.events : [],
               polygons: Array.isArray(data.polygons) ? data.polygons : [],
-              scalpels: Array.isArray(data.scalpels) ? data.scalpels : []
+              scalpels: Array.isArray(data.scalpels) ? data.scalpels : [],
+              aiLogs: Array.isArray(data.aiLogs) ? data.aiLogs : []
             };
             profiles.push(newP);
             activeProfileId = newP.id;
@@ -3648,7 +3728,7 @@
 
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
         const p = getActiveProfile();
-        const bundle = { profile: p.name, events, polygons, scalpels, exportedAt: new Date().toISOString() };
+        const bundle = { profile: p.name, events, polygons, scalpels, aiLogs, exportedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -3770,7 +3850,7 @@
       document.getElementById('addProfileBtn').addEventListener('click', () => {
         const name = document.getElementById('newProfileNameInput').value.trim();
         if (!name) { showToast('請輸入人員名稱'); return; }
-        const newP = { id: `p_${Date.now()}`, name, events: [], polygons: [], scalpels: [] };
+        const newP = { id: `p_${Date.now()}`, name, events: [], polygons: [], scalpels: [], aiLogs: [] };
         profiles.push(newP);
         activeProfileId = newP.id;
         document.getElementById('newProfileNameInput').value = '';
@@ -4071,8 +4151,129 @@
     }
 
     // =========================================================
-    // 10. 多組 Gemini API Key 輪替盤面照映引擎
+    // 10. 多組 Gemini API Key 輪替 ＋ 圖示逐一圈選導覽引擎
     // =========================================================
+    let activeTourState = null;
+
+    function resolveAiHighlightTarget(hl, scope) {
+      if (scope === 'radar' || hl.focusType === 'radar_axis') {
+        const el = document.querySelector(`[data-radar-focus="${hl.focusKey}"]`);
+        if (el) return el;
+        return document.getElementById('radarSvg');
+      }
+      if (hl.focusType === 'kline_date' && lastDetailChartCtx) {
+        const bar = lastDetailChartCtx.bars.find(b => b.time === hl.focusKey);
+        if (bar) {
+          pinnedDetailDate = bar.time;
+          updateOhlcBar(bar);
+          if (typeof tvChart.setCrosshairPosition === 'function') {
+            tvChart.setCrosshairPosition(bar.close, bar.time, lastDetailChartCtx.mainSeries);
+          }
+          return bar.notes && bar.notes.length > 0
+            ? document.getElementById('detailEventNote')
+            : document.getElementById('ohlcReadout');
+        }
+      }
+      const statRow = document.querySelector(`#tvDetailView [data-term="${hl.focusKey}"]`);
+      if (statRow) return statRow;
+      return document.getElementById('tvChartBox');
+    }
+
+    function showAiTourStep(idx) {
+      if (!activeTourState || !activeTourState.result?.highlights?.length) return;
+      const list = activeTourState.result.highlights;
+      const clampedIdx = Math.max(0, Math.min(list.length - 1, idx));
+      activeTourState.idx = clampedIdx;
+      const hl = list[clampedIdx];
+      const isLast = clampedIdx === list.length - 1;
+      const targetEl = resolveAiHighlightTarget(hl, activeTourState.scope);
+
+      document.getElementById('glTitle').textContent = `✦ ${clampedIdx + 1}/${list.length} · ${hl.label}`;
+      document.getElementById('glBody').innerHTML = `
+        <div class="gl-sec" style="margin-bottom:${isLast && activeTourState.result.question ? '10px' : '0'};">
+          <div class="gl-sec-text">${escapeHtml(hl.meaning)}</div>
+        </div>
+        ${isLast && activeTourState.result.question ? `<div class="ai-question-box">💬 ${escapeHtml(activeTourState.result.question)}</div>` : ''}
+        <div class="tour-nav-row">
+          <button class="subtle-chip-btn" id="tourPrevBtn" ${clampedIdx === 0 ? 'disabled style="opacity:0.35;"' : ''}>← 上一處</button>
+          <button class="subtle-chip-btn" id="tourCloseBtn">結束導覽</button>
+          <button class="subtle-chip-btn" id="tourNextBtn" style="background:rgba(255,255,255,0.14); color:#fff;">${isLast ? '完成 ✓' : '下一處 →'}</button>
+        </div>
+      `;
+
+      document.getElementById('glossaryBackdrop').classList.add('show');
+      requestAnimationFrame(() => positionGlossaryFloating(targetEl));
+
+      document.getElementById('tourPrevBtn').addEventListener('click', () => showAiTourStep(clampedIdx - 1));
+      document.getElementById('tourCloseBtn').addEventListener('click', () => {
+        document.getElementById('glossaryBackdrop').classList.remove('show');
+      });
+      document.getElementById('tourNextBtn').addEventListener('click', () => {
+        if (isLast) document.getElementById('glossaryBackdrop').classList.remove('show');
+        else showAiTourStep(clampedIdx + 1);
+      });
+    }
+
+    function renderAiModalResult(logItem) {
+      const res = logItem.result || {};
+      const box = document.getElementById('aiOutputBox');
+      const tourBtn = document.getElementById('aiTourStartBtn');
+
+      if (!res.highlights || !Array.isArray(res.highlights)) {
+        box.textContent = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
+        tourBtn.style.display = 'none';
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="ai-headline">${escapeHtml(res.headline || '')}</div>
+        ${res.highlights.map((h, i) => `
+          <div class="ai-hl-card" data-tour-idx="${i}">
+            <div class="ai-hl-title">◎ ${i + 1}. ${escapeHtml(h.label)}</div>
+            <div class="ai-hl-desc">${escapeHtml(h.meaning)}</div>
+          </div>
+        `).join('')}
+        ${res.question ? `<div class="ai-question-box">💬 ${escapeHtml(res.question)}</div>` : ''}
+      `;
+
+      activeTourState = { scope: logItem.scope, result: res, idx: 0 };
+      tourBtn.style.display = res.highlights.length > 0 ? 'block' : 'none';
+      tourBtn.textContent = `▶ 在圖上逐一圈出導覽（共 ${res.highlights.length} 處）`;
+
+      box.querySelectorAll('[data-tour-idx]').forEach(card => {
+        card.addEventListener('click', () => {
+          document.getElementById('aiModal').classList.remove('show');
+          showAiTourStep(Number(card.dataset.tourIdx));
+        });
+      });
+    }
+
+    function renderAiHistoryList() {
+      const wrap = document.getElementById('aiHistoryWrap');
+      const listEl = document.getElementById('aiHistoryList');
+      if (aiLogs.length === 0) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      listEl.innerHTML = aiLogs.slice(0, 10).map(item => `
+        <div class="ai-hist-item" data-ailog-id="${item.id}">
+          <div style="font-size:10.5px; color:var(--text-muted);">${toDateStr(item.ts).slice(5)} ${toTimeStr(item.ts)} · ${escapeHtml(item.target)} (${item.targetDate ? item.targetDate.slice(5) : ''})</div>
+          <div style="font-size:12.5px; font-weight:600; color:var(--text); margin-top:2px;">${escapeHtml(item.headline || '')}</div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-ailog-id]').forEach(el => {
+        el.addEventListener('click', () => {
+          const found = aiLogs.find(l => l.id === el.dataset.ailogId);
+          if (found) {
+            document.getElementById('aiMetaLine').textContent = `雲端紀錄回放 · ${toDateStr(found.ts)} ${toTimeStr(found.ts)} · ${found.target}`;
+            renderAiModalResult(found);
+          }
+        });
+      });
+    }
+
     async function runAiAnalysis(scope) {
       const keys = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       if (keys.length === 0) {
@@ -4087,92 +4288,137 @@
       const isRadarScope = scope === 'radar';
       const targetId = isRadarScope ? 'ALL' : currentDetailTarget;
       const targetName = targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId);
+      const anchorDate = isRadarScope ? (selectedRadarDate || toDateStr(Date.now())) : toDateStr(Date.now());
 
-      document.getElementById('aiModalTitle').textContent = isRadarScope ? '✦ AI 八維受力照映' : `✦ AI 照映：${targetName}`;
-      document.getElementById('aiMetaLine').textContent = `模型：${geminiModel} · 正在打包盤面數據送往分析...`;
-      document.getElementById('aiOutputBox').textContent = '正在分析線型、修復半衰期與八維受力結構，請稍候...';
+      document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 八維照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
+      document.getElementById('aiMetaLine').textContent = `模型：${geminiModel} · 快速分析中...`;
+      document.getElementById('aiOutputBox').textContent = '正在擷取關鍵焦點，請稍候...';
+      document.getElementById('aiTourStartBtn').style.display = 'none';
+      renderAiHistoryList();
       document.getElementById('aiModal').classList.add('show');
 
-      const bars = buildDailySeries(targetId, 14).slice(-14);
-      const idiom = evaluateStockIdiom(bars, targetName);
+      const allBars = buildDailySeries(targetId, 30).filter(b => b.time <= anchorDate);
+      const recentBars = allBars.slice(-14);
+      const loggedBars = recentBars.filter(b => b.volume > 0);
+      const latestBar = recentBars[recentBars.length - 1];
+      const idiom = evaluateStockIdiom(recentBars, targetName);
       const hl = calcHalfLifeHours(targetId);
       const avgPoly = getAvgPolygonValues();
+
       const dimSnapshot = DIMENSIONS.map(d => ({
-        dim: d.name,
-        todayRadar: currentRadarValues[d.id] || 0,
-        avgRadar: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
+        key: d.id,
+        name: d.name,
+        viewingDayScore: currentRadarValues[d.id] || 0,
+        historyAvg: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
       }));
-      const recentScalpels = scalpels.slice(0, 3).map(s => ({
-        date: toDateStr(s.ts),
-        dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤',
-        timeLoc: s.timeLoc,
-        fact: s.fact
-      }));
+
+      const relevantScalpels = scalpels
+        .filter(s => toDateStr(s.ts) <= anchorDate)
+        .slice(0, 3)
+        .map(s => ({
+          date: toDateStr(s.ts),
+          dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤',
+          timeLoc: s.timeLoc,
+          fact: s.fact
+        }));
 
       const payloadData = {
-        profile: getActiveProfile()?.name || '測試者',
-        target: targetName,
-        currentIdiomTag: idiom.tag,
+        scope: isRadarScope ? 'radar' : 'kline',
+        viewingDate: anchorDate,
+        latestDateHasLogs: latestBar ? latestBar.volume > 0 : false,
+        targetName,
+        idiomTag: idiom.tag,
         avgHalfLifeHours: hl,
-        recent14DaysOHLC: bars.map(b => ({
-          date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7
+        recentDaysUpToViewingDate: recentBars.map(b => ({
+          date: b.time,
+          open: b.open,
+          high: b.high,
+          low: b.low,
+          close: b.close,
+          volume: b.volume,
+          ma7: b.ma7,
+          status: b.volume === 0 ? '當日未紀錄' : '有打點紀錄',
+          ...(b.notes && b.notes.length > 0 ? { eventNotes: b.notes } : {})
         })),
-        eightDimensionsRadar_minus5_to_plus5: dimSnapshot,
-        recentNeutralQuestionMarkFacts: recentScalpels
+        lastLoggedDay: loggedBars.length > 0 ? loggedBars[loggedBars.length - 1].time : null,
+        eightDimensions_minus5_to_plus5: dimSnapshot,
+        recentNeutralQuestionMarkFacts: relevantScalpels
       };
 
-      const systemPrompt = `你是一位融合「股市技術分析」與「客觀自我觀察」的盤面照映分析師。你正在解讀的不是金融市場，而是使用者將日常心理起伏化為黑白打點與八維度受力後，以股票架構呈現的「內在股市觀測圖」。
+      const focusRule = isRadarScope
+        ? `因為目前是「八維受力多邊形圖」，每個 highlight 的 focusType 請設為 "radar_axis"，focusKey 必須精準填入八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]（請挑出最值得注意的 2~3 個維度，例如明顯內凹、與均線落差大、或正撐住大局的軸線）。`
+        : `因為目前是「K線走勢圖」，每個 highlight 的 focusType 請設為 "kline_date"（focusKey 填該日 "YYYY-MM-DD"，例如大震盪或有 eventNotes 的日期）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。請挑出 2~3 個最關鍵的現象。`;
 
-【核心規則與世界觀定義（務必精準遵守）】
-1. 基準翻轉鐵律：真實股市追求無限上漲，但本系統以「0.0 平盤中軸（±2.0 安全通道內）」為健康自洽態。
-   - 負值（黑）：代表受壓、廢熱耗損、內在拉扯。
-   - 正值過度衝破 +2.0（正乖離過熱）：並不代表「賺大錢」，而是過度亢奮、用力過猛或強裝平靜的假性偏離！
-2. 各圖表元素意義：
-   - 開盤＝承接昨日收盤 50% 的隔夜餘震。
-   - 下影線＝盤中遭遇黑方打壓跌深，但後續靠自我拉回或「?」事實解剖成功止跌的修復韌性。
-   - 成交量＝當日主動介入打點的次數（區分「量縮真平靜」與「爆量拉扯洗盤」）。
-   - MA7（7日均線）＝近期情緒慣性中軸。
-   - 修復半衰期＝每次跌破 -1.2 后回到 -0.3 所需的平均小時數。
-   - 八維受力多邊形（-5 到 +5，0為中軸）：負數代表該關係面向往內凹陷耗損，正數代表支撐或過度投入。
-   - 「?」事實解剖：只記錄被剝離劇本後的純物理事實與時空座標。
-3. 語言邊界（四不毀原則）：
-   - 絕對禁止扮演心理諮商師或心靈導師！
-   - 嚴禁出現「你辛苦了」、「放寬心」、「建議深呼吸/運動/多跟爸爸溝通」等安慰劑或處方建議。
-   - 全程使用冷靜、銳利、直白好懂的「股市術語 × 客觀事實」白話說明。
+      const systemPrompt = `你是一個冷靜、白話、提綱挈領的「內在股市看盤引導員」。你的任務是像在圖表旁邊貼重點便利貼一樣，點出這張圖上 2~3 個最值得使用者親自觀察的現象。
 
-【請嚴格依照以下四個標題結構輸出】
-1. 【一句話盤面定調】：用直白的股市白話概括目前這張圖的格局。
-2. 【線型背後的 2 個隱藏訊號】：抓出肉眼容易忽略的組合數據訊號（如量價關係、影線有無、半衰期變化等）。
-3. 【八維引力與結構聯動】：指出波動主要集中在哪幾個維度，是局部黑K還是全面震盪，以及「?」事實與盤面的對應。
-4. 【一個留白觀察提問】：不給答案與建議，只提出 1 個能幫使用者看清自身運作盲點的冷靜問題。`;
+【核心定義（必須遵守）】
+1. 「0.0 平盤（±2.0 安全帶）」才是穩態；負值＝消耗/內耗；超過 +2.0 ＝過度亢奮或硬撐。多邊形（-5~+5）中圈 0.0，負分表示被該面向咬凹耗損。
+2. 【嚴防幻覺鐵律】：如果資料裡某天（例如 viewingDate）的 volume = 0 或 status = "當日未紀錄"，代表使用者「那天單純還沒打開 App 打點」，**嚴禁腦補成「防禦性斷電、休克、停擺、切斷連線」**！請直接以有紀錄的日子為主。
+3. 【時間線對齊鐵律】：不可把尚未發生或無關日子的事件硬扯成因果。
+4. 【大白話＋四不毀】：禁止使用「四價合一、下行重力、貼現、力學結構」等浮誇翻譯腔；禁止心理安慰（你辛苦了）或治療建議（多去溝通、深呼吸）。請用最精煉、人人聽得懂的短句。
+5. ${focusRule}
 
-      const userText = `請分析以下這份內在股市與八維度觀測數據：\n${JSON.stringify(payloadData, null, 2)}`;
+【請務必只回傳以下純 JSON 格式】
+{
+  "headline": "一句極白話的盤面總結（25字以內）",
+  "highlights": [
+    {
+      "focusType": "${isRadarScope ? 'radar_axis' : 'kline_date 或 kline_stat'}",
+      "focusKey": "精準對應的key",
+      "label": "圈選短標題（10字以內，例：我爸 -3.0 明顯內凹）",
+      "meaning": "極白話點出這處現象代表什麼、值得看什麼（35~55字）"
+    }
+  ],
+  "question": "一個直白好懂的留白觀察提問（30字以內）"
+}`;
 
-      let successText = null;
+      const userText = `請分析這份數據並回傳 JSON：\n${JSON.stringify(payloadData)}`;
+
+      let parsedResult = null;
+      let rawFallback = '';
       let usedIdx = -1;
       let lastErr = '';
 
       for (let attempt = 0; attempt < keys.length; attempt++) {
         const idx = (lastUsedKeyIdx + attempt) % keys.length;
         const key = keys[idx];
-        try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
-          const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': key
-            },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{ role: 'user', parts: [{ text: userText }] }],
-              generationConfig: { temperature: 0.45 }
-            })
-          });
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
+        const isG34 = /gemini-[34]/i.test(geminiModel);
+        const makeBody = (withThinking) => JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userText }] }],
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 900,
+            responseMimeType: 'application/json',
+            ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
+          }
+        });
 
-          const data = await res.json();
+        try {
+          let res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: makeBody(true)
+          });
+          let data = await res.json();
+          if (!res.ok && res.status === 400 && isG34) {
+            res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+              body: makeBody(false)
+            });
+            data = await res.json();
+          }
+
           if (res.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-            successText = data.candidates[0].content.parts[0].text.trim();
+            rawFallback = data.candidates[0].content.parts[0].text.trim();
+            try {
+              const cleaned = rawFallback.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+              parsedResult = JSON.parse(cleaned);
+            } catch {
+              parsedResult = { headline: '盤面照映', highlights: [{ focusType: isRadarScope ? 'radar_axis' : 'kline_stat', focusKey: isRadarScope ? 'self' : 'volume', label: '盤面重點', meaning: rawFallback }], question: '' };
+            }
             usedIdx = idx;
             lastUsedKeyIdx = (idx + 1) % keys.length;
             break;
@@ -4184,12 +4430,27 @@
         }
       }
 
-      if (successText) {
-        document.getElementById('aiMetaLine').textContent = `使用第 ${usedIdx + 1} 組 Key (${geminiModel}) · 照映標的：${targetName}`;
-        document.getElementById('aiOutputBox').textContent = successText;
+      if (parsedResult) {
+        const logItem = {
+          id: `ai_${Date.now()}`,
+          ts: Date.now(),
+          scope: isRadarScope ? 'radar' : 'detail',
+          target: targetName,
+          targetDate: anchorDate,
+          headline: parsedResult.headline || '',
+          result: parsedResult
+        };
+        aiLogs.unshift(logItem);
+        if (aiLogs.length > 40) aiLogs = aiLogs.slice(0, 40);
+        saveAll();
+        syncPushToSheet('ailog', logItem);
+
+        document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel}) · ☁ 已自動存雲端`;
+        renderAiModalResult(logItem);
+        renderAiHistoryList();
       } else {
         document.getElementById('aiMetaLine').textContent = `全部 ${keys.length} 組 Key 嘗試均未成功`;
-        document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${lastErr}\n\n請至設定 ⚙ 檢查 API Key 是否有效，或確認模型名稱（如 gemini-3.8-flash / gemini-3.5-flash）是否可用。`;
+        document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${lastErr}\n\n請至設定 ⚙ 檢查 API Key 或模型名稱。`;
       }
     }
 
@@ -4334,14 +4595,13 @@
       // AI 盤面照映綁定
       document.getElementById('aiAnalyzeDetailBtn').addEventListener('click', () => runAiAnalysis('detail'));
       document.getElementById('aiAnalyzeRadarBtn').addEventListener('click', () => runAiAnalysis('radar'));
+      document.getElementById('aiTourStartBtn').addEventListener('click', () => {
+        if (!activeTourState) return;
+        document.getElementById('aiModal').classList.remove('show');
+        showAiTourStep(0);
+      });
       document.getElementById('closeAiModalBtn').addEventListener('click', () => {
         document.getElementById('aiModal').classList.remove('show');
-      });
-      document.getElementById('copyAiOutputBtn').addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(document.getElementById('aiOutputBox').textContent);
-          showToast('已複製照映結果');
-        } catch { showToast('複製失敗'); }
       });
 
       window.addEventListener('resize', () => {
