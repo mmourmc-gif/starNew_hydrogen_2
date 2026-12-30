@@ -1410,6 +1410,15 @@
       border-color: var(--accent-gold);
     }
 
+    @media (hover: hover) and (pointer: fine) {
+      .dim-switcher-scroll,
+      .intraday-tap-strip,
+      .detail-event-chips {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+    }
+
     .today-ev-row {
       display: flex;
       align-items: center;
@@ -1588,6 +1597,12 @@
         <!-- 子頁 A: 八維受力多邊形 -->
         <div id="post-radar" class="post-pane active">
           <div class="radar-card">
+            <div class="tap-date-bar">
+              <button class="tap-date-nav" id="prevRadarDateBtn" aria-label="前一日">‹</button>
+              <select class="tap-date-select" id="radarDateSelect"></select>
+              <button class="tap-date-nav" id="nextRadarDateBtn" aria-label="後一日">›</button>
+              <button class="tap-today-pill" id="jumpRadarTodayBtn" style="display:none;">回今天</button>
+            </div>
             <div class="radar-header">
               <div>
                 <div class="radar-title"><span class="term-hint" data-term="radar_poly">今日八維受力面積</span></div>
@@ -1886,6 +1901,7 @@
     let selectedTapDate = '';
     let selectedIntradayEvId = null;
     let pinnedDetailDate = null;
+    let selectedRadarDate = '';
 
     let currentRadarValues = {};
     DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
@@ -1907,12 +1923,16 @@
       polygons = p.polygons || [];
       scalpels = (p.scalpels || []).sort((a, b) => b.ts - a.ts);
       selectedTapDate = toDateStr(Date.now());
+      selectedRadarDate = toDateStr(Date.now());
       selectedIntradayEvId = null;
       document.getElementById('activeProfileLabel').textContent = p.name;
+      loadRadarValuesForDate(selectedRadarDate);
+    }
 
-      const todayPoly = polygons.find(pg => pg.date === toDateStr(Date.now()));
+    function loadRadarValuesForDate(dateStr) {
+      const targetPoly = polygons.find(pg => pg.date === dateStr);
       DIMENSIONS.forEach(d => {
-        currentRadarValues[d.id] = todayPoly ? Number(todayPoly.values[d.id] || 0) : 0;
+        currentRadarValues[d.id] = targetPoly ? Number(targetPoly.values[d.id] || 0) : 0;
       });
     }
 
@@ -2914,9 +2934,9 @@
       let mainSeries;
       if (chartMode === 'candle') {
         mainSeries = tvChart.addCandlestickSeries({
-          upColor: '#f4f4f5', downColor: '#1f1f24',
-          borderUpColor: '#ffffff', borderDownColor: '#71717a',
-          wickUpColor: '#e4e4e7', wickDownColor: '#71717a', borderVisible: true
+          upColor: '#f4f4f5', downColor: '#09090b',
+          borderUpColor: '#ffffff', borderDownColor: '#d4d4d8',
+          wickUpColor: '#ffffff', wickDownColor: '#a1a1aa', borderVisible: true
         });
         mainSeries.setData(displayBars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
       } else {
@@ -2940,12 +2960,12 @@
         color: b.close >= b.open ? 'rgba(244, 244, 245, 0.25)' : 'rgba(230, 57, 70, 0.32)'
       })));
 
-      const notedBars = displayBars.filter(b => b.notes && b.notes.length > 0);
-      const markers = notedBars.map(b => ({
+      const notedBars = displayBars.map(b => ({
         time: b.time,
         position: b.close < 0 ? 'belowBar' : 'aboveBar',
         color: '#d4a373',
-        shape: 'circle',
+        shape: b.close < 0 ? 'arrowUp' : 'arrowDown',
+        size: 0,
         text: '📌'
       }));
       if (markers.length > 0 && typeof mainSeries.setMarkers === 'function') {
@@ -3048,7 +3068,38 @@
       return avg;
     }
 
+    function renderRadarDateControls() {
+      const todayStr = toDateStr(Date.now());
+      if (!selectedRadarDate) selectedRadarDate = todayStr;
+      const isToday = selectedRadarDate === todayStr;
+
+      const selectEl = document.getElementById('radarDateSelect');
+      const sortedPolys = polygons.slice().sort((a, b) => b.date.localeCompare(a.date));
+      const opts = [];
+      const hasTodayPoly = sortedPolys.some(p => p.date === todayStr);
+      opts.push({
+        date: todayStr,
+        label: `${todayStr.slice(5)} 今天（${hasTodayPoly ? '已結算' : '尚未結算'}）`
+      });
+      sortedPolys.forEach(p => {
+        if (p.date !== todayStr) {
+          opts.push({ date: p.date, label: `${p.date.slice(5)} 多邊形快照` });
+        }
+      });
+      if (!opts.some(o => o.date === selectedRadarDate)) {
+        opts.push({ date: selectedRadarDate, label: `${selectedRadarDate.slice(5)}（空白）` });
+      }
+      selectEl.innerHTML = opts.map(o =>
+        `<option value="${o.date}" ${o.date === selectedRadarDate ? 'selected' : ''}>${o.label}</option>`
+      ).join('');
+      document.getElementById('jumpRadarTodayBtn').style.display = isToday ? 'none' : 'inline-flex';
+      document.getElementById('saveRadarBtn').textContent = isToday
+        ? '結算並校準今日盤面'
+        : `儲存並校準 ${selectedRadarDate.slice(5)}`;
+    }
+
     function renderRadarSvg() {
+      renderRadarDateControls();
       const svg = document.getElementById('radarSvg');
       const N = DIMENSIONS.length;
       const angleAt = i => (i / N) * Math.PI * 2 - Math.PI / 2;
@@ -3197,21 +3248,22 @@
 
       document.getElementById('saveRadarBtn').addEventListener('click', () => {
         const todayStr = toDateStr(Date.now());
-        const nowTs = Date.now();
-        const existingIdx = polygons.findIndex(p => p.date === todayStr);
-        const snap = { date: todayStr, ts: nowTs, values: { ...currentRadarValues } };
+        const targetDate = selectedRadarDate || todayStr;
+        const nowTs = targetDate === todayStr ? Date.now() : new Date(targetDate + 'T21:30:00').getTime();
+        const existingIdx = polygons.findIndex(p => p.date === targetDate);
+        const snap = { date: targetDate, ts: nowTs, values: { ...currentRadarValues } };
         if (existingIdx >= 0) polygons[existingIdx] = snap;
         else polygons.push(snap);
 
-        events = events.filter(e => !(toDateStr(e.ts) === todayStr && e.source === 'polygon'));
+        events = events.filter(e => !(toDateStr(e.ts) === targetDate && e.source === 'polygon'));
         let calibratedCount = 0;
         DIMENSIONS.forEach(d => {
           const v = currentRadarValues[d.id] || 0;
           if (v <= -1.5) {
-            const hasBlack = events.some(e => toDateStr(e.ts) === todayStr && e.dim === d.id && e.polarity === 'black');
+            const hasBlack = events.some(e => toDateStr(e.ts) === targetDate && e.dim === d.id && e.polarity === 'black');
             if (!hasBlack) {
               events.push({
-                id: `poly_${todayStr}_${d.id}`,
+                id: `poly_${targetDate}_${d.id}`,
                 ts: nowTs,
                 polarity: 'black',
                 amp: Number(Math.min(4.0, Math.abs(v) * 0.65).toFixed(1)),
@@ -3221,10 +3273,10 @@
               calibratedCount++;
             }
           } else if (v >= 1.5) {
-            const hasWhite = events.some(e => toDateStr(e.ts) === todayStr && e.dim === d.id && e.polarity === 'white');
+            const hasWhite = events.some(e => toDateStr(e.ts) === targetDate && e.dim === d.id && e.polarity === 'white');
             if (!hasWhite) {
               events.push({
-                id: `poly_${todayStr}_${d.id}`,
+                id: `poly_${targetDate}_${d.id}`,
                 ts: nowTs,
                 polarity: 'white',
                 amp: Number(Math.min(4.0, v * 0.65).toFixed(1)),
@@ -3242,7 +3294,7 @@
         renderTab1Live();
         renderRadarSvg();
         syncAllToSheet(true);
-        showToast(calibratedCount > 0 ? `已結算並校準 ${calibratedCount} 項盤面數據` : '已儲存今日多邊形快照');
+        showToast(calibratedCount > 0 ? `已結算並校準 ${targetDate.slice(5)} 共 ${calibratedCount} 項盤面` : `已儲存 ${targetDate.slice(5)} 多邊形快照`);
       });
     }
 
@@ -3875,9 +3927,9 @@
       },
       chart_visual: {
         title: '圖示說明：K 線與指標圖面',
-        stock: '白K（陽線）＝收盤高於開盤；黑K（陰線）＝收盤低於開盤；上下細線＝盤中極端波幅；底部柱狀＝成交量。',
-        reactor: '橘色線為 7 日均線（慣性趨勢），兩條點線為 ±2.0 安全平衡帶，金色小圓點 📌 代表該日附註了重點大震盪事件。',
-        watch: '用手指左右按住圖表滑動（十字準星），頂部會即時跳出該日的開高低收數字與 📌 重點事件對照。'
+        stock: '白K（實心白棒）＝收盤高於開盤；黑K（暗芯亮框空心棒）＝收盤低於開盤；上下細線＝盤中極端波幅；底部柱狀＝成交量。',
+        reactor: '橘色線為 7 日均線（慣性趨勢），兩條點線為 ±2.0 安全平衡帶，金色 📌 箭頭指出的日期代表附註了重點大震盪事件。',
+        watch: '點選上方 📌 膠囊或直接點擊圖表任一日 K 棒，即可鎖定顯示該日的開高低收數字與重點事件。'
       },
       radar_visual: {
         title: '圖示說明：八維多邊形圖形',
@@ -4213,6 +4265,29 @@
         selectedTapDate = toDateStr(Date.now());
         selectedIntradayEvId = null;
         renderTab1Live();
+      });
+
+      const stepRadarDate = (deltaDays) => {
+        const cur = selectedRadarDate ? new Date(selectedRadarDate + 'T00:00:00') : new Date();
+        cur.setDate(cur.getDate() + deltaDays);
+        const nextStr = toDateStr(cur.getTime());
+        const todayStr = toDateStr(Date.now());
+        if (nextStr > todayStr) return;
+        selectedRadarDate = nextStr;
+        loadRadarValuesForDate(selectedRadarDate);
+        renderRadarSvg();
+      };
+      document.getElementById('prevRadarDateBtn').addEventListener('click', () => stepRadarDate(-1));
+      document.getElementById('nextRadarDateBtn').addEventListener('click', () => stepRadarDate(1));
+      document.getElementById('radarDateSelect').addEventListener('change', (e) => {
+        selectedRadarDate = e.target.value;
+        loadRadarValuesForDate(selectedRadarDate);
+        renderRadarSvg();
+      });
+      document.getElementById('jumpRadarTodayBtn').addEventListener('click', () => {
+        selectedRadarDate = toDateStr(Date.now());
+        loadRadarValuesForDate(selectedRadarDate);
+        renderRadarSvg();
       });
 
       // 隨行小字典祕書點擊委派
