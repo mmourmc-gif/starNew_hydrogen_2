@@ -1294,12 +1294,120 @@
       cursor: pointer;
     }
 
+    .tap-date-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .tap-date-nav {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tap-date-nav:active { transform: scale(0.9); }
+    .tap-date-select {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      text-align: center;
+      font-family: inherit;
+    }
+    .tap-date-select option { background: #141416; color: #f4f4f5; }
+    .tap-today-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 163, 115, 0.45);
+      background: rgba(212, 163, 115, 0.14);
+      color: var(--accent-gold);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .intraday-tap-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 0 2px;
+      margin-top: 2px;
+    }
+    .intraday-tap-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .intraday-tap-chip.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .intraday-tap-chip.has-note { border-color: rgba(212, 163, 115, 0.45); }
+    .intraday-event-detail {
+      font-size: 11.5px;
+      color: var(--accent-gold);
+      margin-top: 4px;
+      line-height: 1.4;
+      min-height: 16px;
+    }
+
     .event-note-banner {
-      padding: 0 18px 6px;
+      padding: 0 18px 4px;
       font-size: 12px;
       color: var(--accent-gold);
       line-height: 1.4;
       min-height: 18px;
+    }
+    .detail-event-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 18px 8px;
+    }
+    .detail-event-chips:empty { display: none; }
+    .event-pin-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(212, 163, 115, 0.10);
+      border: 1px solid rgba(212, 163, 115, 0.35);
+      color: var(--accent-gold);
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .event-pin-chip.active {
+      background: var(--accent-gold);
+      color: #000000;
+      border-color: var(--accent-gold);
     }
 
     .today-ev-row {
@@ -1344,9 +1452,18 @@
       <section id="view-tap" class="view-pane active">
         <div class="tab1-layout">
           <div class="live-ticker-card">
+            <div class="tap-date-bar">
+              <button class="tap-date-nav" id="prevTapDateBtn" aria-label="前一日">‹</button>
+              <select class="tap-date-select" id="tapDateSelect"></select>
+              <button class="tap-date-nav" id="nextTapDateBtn" aria-label="後一日">›</button>
+              <button class="tap-today-pill" id="jumpTodayBtn" style="display:none;">回今天</button>
+            </div>
             <div class="live-header">
               <div>
-                <div class="live-index-label"><span class="term-hint" data-term="index_base">今日內在總指數（基準 0.0）</span></div>
+                <div class="live-index-label">
+                  <span class="term-hint" data-term="index_base" id="liveIndexTitle">今日內在總指數（基準 0.0）</span>
+                  <span class="term-hint" data-term="intraday_line" style="margin-left:6px; opacity:0.75;">ⓘ 走勢</span>
+                </div>
                 <div class="live-index-row">
                   <div class="live-index-num" id="liveIndexNum">0.0</div>
                   <div class="live-delta term-hint" data-term="open_price" id="liveDeltaText">較開盤 +0.0</div>
@@ -1354,9 +1471,11 @@
               </div>
               <div class="idiom-pill" id="liveIdiomPill" data-dynamic-term="1" style="cursor:pointer;">量縮平盤</div>
             </div>
-            <svg class="intraday-svg-wrap" id="intradaySvg" data-term="intraday_line" viewBox="0 0 320 92" preserveAspectRatio="none" style="cursor:pointer;"></svg>
+            <svg class="intraday-svg-wrap" id="intradaySvg" viewBox="0 0 320 92" preserveAspectRatio="none"></svg>
+            <div class="intraday-tap-strip" id="intradayTapStrip"></div>
+            <div class="intraday-event-detail" id="intradayEventDetail"></div>
             <div class="live-sub-strip">
-              <span class="term-hint" data-term="volume" id="liveVolText">今日震盪 0 次</span>
+              <span class="term-hint" data-term="volume" id="liveVolText">當日震盪 0 次</span>
               <span class="term-hint" data-term="half_life" id="liveHalfLifeText">修復半衰期：--</span>
             </div>
           </div>
@@ -1428,6 +1547,7 @@
             <span class="term-hint" data-term="volume">量=<strong>--</strong></span>
           </div>
           <div class="event-note-banner" id="detailEventNote"></div>
+          <div class="detail-event-chips" id="detailEventChips"></div>
 
           <div class="tv-chart-box" id="tvChartBox">
             <div id="tvChartContainer"></div>
@@ -1763,6 +1883,9 @@
     let tvChart = null;
     let bloomTimer = null;
     let lastAddedEventId = null;
+    let selectedTapDate = '';
+    let selectedIntradayEvId = null;
+    let pinnedDetailDate = null;
 
     let currentRadarValues = {};
     DIMENSIONS.forEach(d => currentRadarValues[d.id] = 0);
@@ -1783,6 +1906,8 @@
       events = (p.events || []).sort((a, b) => a.ts - b.ts);
       polygons = p.polygons || [];
       scalpels = (p.scalpels || []).sort((a, b) => b.ts - a.ts);
+      selectedTapDate = toDateStr(Date.now());
+      selectedIntradayEvId = null;
       document.getElementById('activeProfileLabel').textContent = p.name;
 
       const todayPoly = polygons.find(pg => pg.date === toDateStr(Date.now()));
@@ -2258,27 +2383,66 @@
     }
 
     function renderTab1Live() {
-      const bars = buildDailySeries('ALL', 14);
-      const today = bars[bars.length - 1];
-      const idiom = evaluateStockIdiom(bars, '大盤');
+      const todayStr = toDateStr(Date.now());
+      if (!selectedTapDate) selectedTapDate = todayStr;
 
-      document.getElementById('liveIndexNum').textContent = (today.close >= 0 ? '+' : '') + today.close.toFixed(1);
-      const delta = today.close - today.open;
+      const bars = buildDailySeries('ALL', 30);
+      let targetIdx = bars.findIndex(b => b.time === selectedTapDate);
+      if (targetIdx < 0) {
+        selectedTapDate = todayStr;
+        targetIdx = bars.length - 1;
+      }
+      const targetBar = bars[targetIdx];
+      const idiom = evaluateStockIdiom(bars.slice(0, targetIdx + 1), '大盤');
+      const isToday = selectedTapDate === todayStr;
+
+      // 填充單日切換下拉選單（今天 ＋ 所有有紀錄日）
+      const selectEl = document.getElementById('tapDateSelect');
+      const activeBars = bars.filter(b => b.volume > 0).slice().reverse();
+      const opts = [];
+      const todayBar = bars[bars.length - 1];
+      opts.push({
+        time: todayStr,
+        label: `${todayStr.slice(5)} 今天（${todayBar.volume}筆${todayBar.notes.length > 0 ? ' 📌' : ''}）`
+      });
+      activeBars.forEach(b => {
+        if (b.time !== todayStr) {
+          opts.push({
+            time: b.time,
+            label: `${b.time.slice(5)}（${b.volume}筆${b.notes.length > 0 ? ' 📌' : ''}）`
+          });
+        }
+      });
+      if (!opts.some(o => o.time === selectedTapDate)) {
+        opts.push({ time: selectedTapDate, label: `${selectedTapDate.slice(5)}（0筆）` });
+      }
+      selectEl.innerHTML = opts.map(o =>
+        `<option value="${o.time}" ${o.time === selectedTapDate ? 'selected' : ''}>${o.label}</option>`
+      ).join('');
+      document.getElementById('jumpTodayBtn').style.display = isToday ? 'none' : 'inline-flex';
+      document.getElementById('liveIndexTitle').textContent = isToday
+        ? '今日內在總指數（基準 0.0）'
+        : `${selectedTapDate.slice(5)} 單日盤中實況（基準 0.0）`;
+
+      document.getElementById('liveIndexNum').textContent = (targetBar.close >= 0 ? '+' : '') + targetBar.close.toFixed(1);
+      const delta = targetBar.close - targetBar.open;
       document.getElementById('liveDeltaText').textContent = `較開盤 ${delta >= 0 ? '+' : ''}${delta.toFixed(1)}`;
 
       const pill = document.getElementById('liveIdiomPill');
       pill.textContent = idiom.tag;
       pill.className = 'idiom-pill' + (idiom.tone === 'neg' ? ' alert' : '');
 
-      document.getElementById('liveVolText').textContent = `今日震盪 ${today.volume} 次`;
+      document.getElementById('liveVolText').textContent = `${isToday ? '今日' : selectedTapDate.slice(5)}震盪 ${targetBar.volume} 次`;
       const hl = calcHalfLifeHours('ALL');
       document.getElementById('liveHalfLifeText').textContent = hl !== null ? `平均修復：${hl} 小時` : '平均修復：平穩無深跌';
 
       const svg = document.getElementById('intradaySvg');
-      const pts = today.intradayPoints;
+      const pts = targetBar.intradayPoints;
       const W = 320, H = 92;
-      const minY = -6, maxY = 6;
-      const yOf = val => H - ((Math.max(minY, Math.min(maxY, val)) - minY) / (maxY - minY)) * (H - 12) - 6;
+      const vals = pts.map(p => p.val);
+      const minY = Math.min(-6, ...vals) - 0.5;
+      const maxY = Math.max(6, ...vals) + 0.5;
+      const yOf = val => H - ((val - minY) / (maxY - minY)) * (H - 14) - 7;
 
       const bandTop = yOf(2.0);
       const bandBottom = yOf(-2.0);
@@ -2299,7 +2463,7 @@
       }
 
       const lastPt = coords[coords.length - 1] || { x: 14, y: zeroY };
-      const strokeColor = today.close < -1.5 ? '#e63946' : '#f4f4f5';
+      const strokeColor = targetBar.close < -1.5 ? '#e63946' : '#f4f4f5';
 
       svg.innerHTML = `
         <defs>
@@ -2308,16 +2472,84 @@
             <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0"/>
           </linearGradient>
         </defs>
-        <rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${(bandBottom - bandTop).toFixed(1)}" fill="rgba(255,255,255,0.035)" />
+        <rect x="0" y="${bandTop.toFixed(1)}" width="${W}" height="${Math.max(1, bandBottom - bandTop).toFixed(1)}" fill="rgba(255,255,255,0.035)" />
         <line x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.18)" stroke-dasharray="3 4" stroke-width="1" />
         <text x="4" y="${(zeroY - 3).toFixed(1)}" fill="rgba(255,255,255,0.35)" font-size="9">0.0</text>
         ${coords.length > 1 ? `<path d="${areaD}" fill="url(#intraGrad)" />` : ''}
         <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        ${coords.map((c, idx) => idx === 0 ? '' : `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.6" fill="${c.p.ev && c.p.ev.polarity === 'black' ? '#27272a' : '#ffffff'}" stroke="${c.p.ev && c.p.ev.polarity === 'black' ? '#a1a1aa' : '#ffffff'}" stroke-width="1"/>`).join('')}
-        <circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.2" fill="${strokeColor}" />
+        ${coords.map((c, idx) => {
+          if (idx === 0) return '';
+          const ev = c.p.ev;
+          const isSel = ev && ev.id === selectedIntradayEvId;
+          const hasNote = ev && ev.note;
+          const fill = ev && ev.polarity === 'black' ? '#27272a' : '#ffffff';
+          const stroke = hasNote ? '#d4a373' : (ev && ev.polarity === 'black' ? '#a1a1aa' : '#ffffff');
+          return `
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isSel ? 5.2 : 3.0}" fill="${fill}" stroke="${stroke}" stroke-width="${isSel || hasNote ? 1.8 : 1}"/>
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="13" fill="transparent" style="cursor:pointer;" data-intraday-ev="${ev ? ev.id : ''}" />
+          `;
+        }).join('')}
+        <circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.0" fill="${strokeColor}" />
       `;
 
-      const todayEvents = events.filter(e => toDateStr(e.ts) === toDateStr(Date.now()));
+      // 渲染單日盤中明細膠囊列（可點擊查看事件附註）
+      const dayEvs = pts.slice(1).map(p => p.ev).filter(Boolean);
+      const stripEl = document.getElementById('intradayTapStrip');
+      const detailEl = document.getElementById('intradayEventDetail');
+
+      if (dayEvs.length === 0) {
+        stripEl.innerHTML = isToday && activeBars.length > 0
+          ? `<button class="intraday-tap-chip has-note" id="jumpLatestActiveDayBtn">今日尚無紀錄 · 點此跳至 ${activeBars[0].time.slice(5)}（${activeBars[0].volume}筆）查看實況</button>`
+          : '';
+        detailEl.textContent = '';
+        const jBtn = document.getElementById('jumpLatestActiveDayBtn');
+        if (jBtn) {
+          jBtn.addEventListener('click', () => {
+            selectedTapDate = activeBars[0].time;
+            selectedIntradayEvId = null;
+            renderTab1Live();
+          });
+        }
+      } else {
+        if (!selectedIntradayEvId || !dayEvs.some(e => e.id === selectedIntradayEvId)) {
+          const noted = dayEvs.find(e => e.note);
+          selectedIntradayEvId = noted ? noted.id : dayEvs[dayEvs.length - 1].id;
+        }
+        stripEl.innerHTML = dayEvs.map(ev => {
+          const dName = DIMENSIONS.find(d => d.id === ev.dim)?.name || '大盤';
+          const sign = ev.polarity === 'black' ? '-' : '+';
+          const isSel = ev.id === selectedIntradayEvId;
+          return `<button class="intraday-tap-chip ${isSel ? 'active' : ''} ${ev.note ? 'has-note' : ''}" data-intraday-ev="${ev.id}">${toTimeStr(ev.ts)} ${ev.polarity === 'black' ? '黑' : '白'}${sign}${ev.amp.toFixed(1)} · ${dName}${ev.note ? ' 📌' : ''}</button>`;
+        }).join('');
+
+        const selEv = dayEvs.find(e => e.id === selectedIntradayEvId);
+        if (selEv) {
+          const dName = DIMENSIONS.find(d => d.id === selEv.dim)?.name || '未分類';
+          detailEl.textContent = selEv.note
+            ? `📌 ${toTimeStr(selEv.ts)} [${dName}]：${selEv.note}`
+            : `${toTimeStr(selEv.ts)} ${selEv.polarity === 'black' ? '黑' : '白'}(${selEv.polarity === 'black' ? '-' : '+'}${selEv.amp.toFixed(1)}) · ${dName}`;
+        } else {
+          detailEl.textContent = '';
+        }
+      }
+
+      svg.querySelectorAll('[data-intraday-ev]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (el.dataset.intradayEv) {
+            selectedIntradayEvId = el.dataset.intradayEv;
+            renderTab1Live();
+          }
+        });
+      });
+      stripEl.querySelectorAll('[data-intraday-ev]').forEach(el => {
+        el.addEventListener('click', () => {
+          selectedIntradayEvId = el.dataset.intradayEv;
+          renderTab1Live();
+        });
+      });
+
+      const todayEvents = events.filter(e => toDateStr(e.ts) === todayStr);
       const badge = document.getElementById('lastTapBadge');
       const retagBtn = document.getElementById('retagLastBtn');
       const undoBtn = document.getElementById('undoLastBtn');
@@ -2456,6 +2688,8 @@
           dim: null
         };
         events.push(ev);
+        selectedTapDate = toDateStr(Date.now());
+        selectedIntradayEvId = ev.id;
         saveAll();
         renderWeekDots();
         renderTab1Live();
@@ -2594,6 +2828,7 @@
 
     function openDetailView(targetId) {
       currentDetailTarget = targetId;
+      pinnedDetailDate = null;
       document.getElementById('tvListView').classList.add('hidden');
       document.getElementById('tvDetailView').classList.add('active');
       renderDetailSwitcher();
@@ -2615,6 +2850,7 @@
       box.querySelectorAll('.dim-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           currentDetailTarget = btn.dataset.dim;
+          pinnedDetailDate = null;
           renderDetailSwitcher();
           renderDetailChartAndStats();
         });
@@ -2704,22 +2940,74 @@
         color: b.close >= b.open ? 'rgba(244, 244, 245, 0.25)' : 'rgba(230, 57, 70, 0.32)'
       })));
 
-      const markers = displayBars
-        .filter(b => b.notes && b.notes.length > 0)
-        .map(b => ({
-          time: b.time,
-          position: b.close < 0 ? 'belowBar' : 'aboveBar',
-          color: '#d4a373',
-          shape: 'circle',
-          text: '📌'
-        }));
+      const notedBars = displayBars.filter(b => b.notes && b.notes.length > 0);
+      const markers = notedBars.map(b => ({
+        time: b.time,
+        position: b.close < 0 ? 'belowBar' : 'aboveBar',
+        color: '#d4a373',
+        shape: 'circle',
+        text: '📌'
+      }));
       if (markers.length > 0 && typeof mainSeries.setMarkers === 'function') {
         mainSeries.setMarkers(markers);
       }
 
+      const renderEventChips = () => {
+        const chipsEl = document.getElementById('detailEventChips');
+        if (notedBars.length === 0) {
+          chipsEl.innerHTML = '';
+          return;
+        }
+        chipsEl.innerHTML = notedBars.map(b =>
+          `<button class="event-pin-chip ${pinnedDetailDate === b.time ? 'active' : ''}" data-pin-date="${b.time}">📌 ${b.time.slice(5)}</button>`
+        ).join('');
+        chipsEl.querySelectorAll('[data-pin-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetTime = btn.dataset.pinDate;
+            if (pinnedDetailDate === targetTime) {
+              pinnedDetailDate = null;
+              updateOhlcBar(today);
+              if (typeof tvChart.clearCrosshairPosition === 'function') tvChart.clearCrosshairPosition();
+            } else {
+              pinnedDetailDate = targetTime;
+              const matched = displayBars.find(b => b.time === targetTime);
+              if (matched) {
+                updateOhlcBar(matched);
+                if (typeof tvChart.setCrosshairPosition === 'function') {
+                  tvChart.setCrosshairPosition(matched.close, matched.time, mainSeries);
+                }
+              }
+            }
+            renderEventChips();
+          });
+        });
+      };
+      renderEventChips();
+
+      if (pinnedDetailDate) {
+        const pinnedBar = displayBars.find(b => b.time === pinnedDetailDate);
+        if (pinnedBar) updateOhlcBar(pinnedBar);
+      }
+
       tvChart.timeScale().fitContent();
+      tvChart.subscribeClick(param => {
+        if (!param || !param.time) return;
+        const matched = displayBars.find(b => b.time === param.time);
+        if (matched) {
+          pinnedDetailDate = matched.time;
+          updateOhlcBar(matched);
+          renderEventChips();
+          if (typeof tvChart.setCrosshairPosition === 'function') {
+            tvChart.setCrosshairPosition(matched.close, matched.time, mainSeries);
+          }
+        }
+      });
       tvChart.subscribeCrosshairMove(param => {
-        if (!param || !param.time) { updateOhlcBar(today); return; }
+        if (!param || !param.time) {
+          const fallback = pinnedDetailDate ? (displayBars.find(b => b.time === pinnedDetailDate) || today) : today;
+          updateOhlcBar(fallback);
+          return;
+        }
         const matched = displayBars.find(b => b.time === param.time);
         if (matched) updateOhlcBar(matched);
       });
@@ -2738,7 +3026,7 @@
       if (bar.notes && bar.notes.length > 0) {
         noteEl.textContent = `📌 ${bar.time.slice(5)} 重點事件：${bar.notes.join('；')}`;
       } else {
-        noteEl.textContent = '';
+        noteEl.textContent = pinnedDetailDate ? `${bar.time.slice(5)} 當日無文字附註（可點上方 📌 膠囊跳轉事件）` : '';
       }
     }
 
@@ -3894,13 +4182,37 @@
         renderDetailChartAndStats();
       });
 
-      document.querySelectorAll('#tfPills .tf-btn').forEach(btn => {
+      document.getElementById('tfPills .tf-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#tfPills .tf-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           chartRangeDays = Number(btn.dataset.range);
+          pinnedDetailDate = null;
           renderDetailChartAndStats();
         });
+      });
+
+      const stepTapDate = (deltaDays) => {
+        const cur = selectedTapDate ? new Date(selectedTapDate + 'T00:00:00') : new Date();
+        cur.setDate(cur.getDate() + deltaDays);
+        const nextStr = toDateStr(cur.getTime());
+        const todayStr = toDateStr(Date.now());
+        if (nextStr > todayStr) return;
+        selectedTapDate = nextStr;
+        selectedIntradayEvId = null;
+        renderTab1Live();
+      };
+      document.getElementById('prevTapDateBtn').addEventListener('click', () => stepTapDate(-1));
+      document.getElementById('nextTapDateBtn').addEventListener('click', () => stepTapDate(1));
+      document.getElementById('tapDateSelect').addEventListener('change', (e) => {
+        selectedTapDate = e.target.value;
+        selectedIntradayEvId = null;
+        renderTab1Live();
+      });
+      document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+        selectedTapDate = toDateStr(Date.now());
+        selectedIntradayEvId = null;
+        renderTab1Live();
       });
 
       // 隨行小字典祕書點擊委派
