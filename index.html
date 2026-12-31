@@ -1868,8 +1868,12 @@
         <textarea class="form-input" id="geminiKeysInput" rows="3" placeholder="AIzaSy...（第一組）&#10;AIzaSy...（第二組備援）" style="font-family:monospace; font-size:12px;"></textarea>
       </div>
       <div class="form-group">
-        <label class="form-label">Gemini 模型 ID（預設最新穩定版，可自行修改）</label>
-        <input type="text" class="form-input" id="geminiModelInput" placeholder="gemini-3.8-flash" style="font-size:13px;" />
+        <label class="form-label">Gemini 模型 ID（推薦極速版 1~3 秒完成）</label>
+        <input type="text" class="form-input" id="geminiModelInput" placeholder="gemini-3.5-flash-lite" style="font-size:13px;" />
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" class="micro-chip model-preset-chip" data-model="gemini-3.5-flash-lite">⚡ 極速 3.5-flash-lite</button>
+          <button type="button" class="micro-chip model-preset-chip" data-model="gemini-3.8-flash">🧠 深度 3.8-flash</button>
+        </div>
       </div>
       <button class="primary-cta" style="margin-bottom:14px;" id="saveAiConfigBtn">儲存 AI 設定</button>
 
@@ -1974,7 +1978,7 @@
 
     let gsheetUrl = localStorage.getItem(STORAGE_KEY_GSHEET_URL) || DEFAULT_GSHEET_URL;
     let geminiKeysRaw = localStorage.getItem(STORAGE_KEY_GEMINI_KEYS) || '';
-    let geminiModel = localStorage.getItem(STORAGE_KEY_GEMINI_MODEL) || 'gemini-3.8-flash';
+    let geminiModel = localStorage.getItem(STORAGE_KEY_GEMINI_MODEL) || 'gemini-3.5-flash-lite';
     let lastUsedKeyIdx = 0;
 
     const DIMENSIONS = [
@@ -3670,13 +3674,18 @@
         document.getElementById('geminiModelInput').value = geminiModel;
         document.getElementById('settingsModal').classList.add('show');
       });
+      document.querySelectorAll('.model-preset-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('geminiModelInput').value = btn.dataset.model;
+        });
+      });
       document.getElementById('saveAiConfigBtn').addEventListener('click', () => {
         geminiKeysRaw = document.getElementById('geminiKeysInput').value.trim();
-        geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-3.8-flash';
+        geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-3.5-flash-lite';
         localStorage.setItem(STORAGE_KEY_GEMINI_KEYS, geminiKeysRaw);
         localStorage.setItem(STORAGE_KEY_GEMINI_MODEL, geminiModel);
         const cnt = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
-        showToast(cnt > 0 ? `已儲存 ${cnt} 組 Gemini Key` : '已清空 API Key');
+        showToast(cnt > 0 ? `已儲存 ${cnt} 組 Key（${geminiModel}）` : '已清空 API Key');
       });
       let gsheetDebounce = null;
       const handleGsheetUrlChange = () => {
@@ -4362,6 +4371,126 @@
       });
     }
 
+    function computeCrossSignals(anchorDate, targetId, recentBars) {
+      const anchorEndTs = new Date(anchorDate + 'T23:59:59').getTime();
+      const evs = events
+        .filter(e => e.ts <= anchorEndTs && e.source !== 'polygon')
+        .sort((a, b) => a.ts - b.ts);
+      const recent14Ts = anchorEndTs - 14 * 86400000;
+      const evs14 = evs.filter(e => e.ts >= recent14Ts);
+
+      // 1. 白天打點 vs 晚上多邊形「口嫌體正直」落差
+      const dayVsNightGaps = [];
+      DIMENSIONS.forEach(d => {
+        const dEvs = evs14.filter(e => e.dim === d.id);
+        const dayNet = Number(dEvs.reduce((s, e) => s + (e.polarity === 'white' ? e.amp : -e.amp), 0).toFixed(1));
+        const dayBlacks = dEvs.filter(e => e.polarity === 'black').length;
+        const polyVal = currentRadarValues[d.id] || 0;
+
+        if (dayBlacks === 0 && polyVal <= -1.5) {
+          dayVsNightGaps.push({
+            dimKey: d.id,
+            dim: d.name,
+            type: 'silent_dent',
+            finding: `近14天白天從未對「${d.name}」打黑點，但多邊形卻拉低到 ${polyVal}（壓抑未當下記錄）`
+          });
+        } else if (dayNet <= -2.5 && polyVal >= 0) {
+          dayVsNightGaps.push({
+            dimKey: d.id,
+            dim: d.name,
+            type: 'day_storm_night_calm',
+            finding: `白天「${d.name}」累積淨消耗 ${dayNet}，多邊形卻停在 ${polyVal >= 0 ? '+' : ''}${polyVal}（高反差）`
+          });
+        }
+      });
+
+      // 2. 跨維度 12 小時連鎖傳染鏈
+      const pairCounts = {};
+      for (let i = 0; i < evs.length; i++) {
+        const a = evs[i];
+        if (a.polarity !== 'black' || !a.dim) continue;
+        for (let j = i + 1; j < evs.length; j++) {
+          const b = evs[j];
+          const gapHr = (b.ts - a.ts) / 3600000;
+          if (gapHr > 12) break;
+          if (b.polarity === 'black' && b.dim && b.dim !== a.dim) {
+            const key = `${a.dim}->${b.dim}`;
+            pairCounts[key] = (pairCounts[key] || 0) + 1;
+          }
+        }
+      }
+      const dominoChains = Object.entries(pairCounts)
+        .filter(([, cnt]) => cnt >= 2)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([k, cnt]) => {
+          const [fromId, toId] = k.split('->');
+          const fName = DIMENSIONS.find(d => d.id === fromId)?.name || fromId;
+          const tName = DIMENSIONS.find(d => d.id === toId)?.name || toId;
+          return { fromKey: fromId, toKey: toId, count: cnt, finding: `累計 ${cnt} 次「${fName}」打黑後 12 小時內，緊接著「${tName}」也跟著打黑` };
+        });
+
+      // 3. 時段與星期熱區
+      const blackEvs = (targetId === 'ALL' ? evs : evs.filter(e => e.dim === targetId))
+        .filter(e => e.polarity === 'black');
+      const slotCnt = { '早(06-12)': 0, '午(12-18)': 0, '晚(18-24)': 0, '深夜(00-06)': 0 };
+      let weekdayBlacks = 0;
+      blackEvs.forEach(e => {
+        const dt = new Date(e.ts);
+        const h = dt.getHours();
+        if (h >= 6 && h < 12) slotCnt['早(06-12)']++;
+        else if (h >= 12 && h < 18) slotCnt['午(12-18)']++;
+        else if (h >= 18) slotCnt['晚(18-24)']++;
+        else slotCnt['深夜(00-06)']++;
+        const wd = dt.getDay();
+        if (wd >= 1 && wd <= 5) weekdayBlacks++;
+      });
+      const topSlot = Object.entries(slotCnt).sort((a, b) => b[1] - a[1])[0];
+      const timeHotspots = blackEvs.length >= 3 ? {
+        totalBlacks: blackEvs.length,
+        peakSlot: `${topSlot[0]} 佔 ${Math.round((topSlot[1] / blackEvs.length) * 100)}%`,
+        weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100)
+      } : null;
+
+      // 4. ? 解剖刀真實止血效率對帳
+      const withSc = [], withoutSc = [];
+      let curr = 0, lastD = null, troughTs = null, usedSc = false;
+      evs.forEach(e => {
+        const ds = toDateStr(e.ts);
+        if (lastD && ds !== lastD) {
+          curr *= 0.5;
+          if (troughTs !== null && curr >= -0.3) {
+            const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
+            (usedSc ? withSc : withoutSc).push(hrs);
+            troughTs = null; usedSc = false;
+          }
+        }
+        curr += e.polarity === 'white' ? e.amp : -e.amp;
+        if (e.source === 'scalpel' && troughTs !== null) usedSc = true;
+        if (curr <= -1.2 && troughTs === null) { troughTs = e.ts; usedSc = false; }
+        else if (curr >= -0.3 && troughTs !== null) {
+          const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
+          (usedSc ? withSc : withoutSc).push(hrs);
+          troughTs = null; usedSc = false;
+        }
+        lastD = ds;
+      });
+      const avgArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) : null;
+      const scalpelROI = (withSc.length > 0 || withoutSc.length > 0) ? {
+        withScalpelAvgHours: avgArr(withSc),
+        withoutScalpelAvgHours: avgArr(withoutSc),
+        countWith: withSc.length,
+        countWithout: withoutSc.length
+      } : null;
+
+      // 5. 假性平盤日（高成交量但收在開盤附近）
+      const fakeCalmDays = recentBars
+        .filter(b => b.volume >= 4 && Math.abs(b.close - b.open) <= 0.8)
+        .map(b => ({ date: b.time, volume: b.volume, open: b.open, close: b.close }));
+
+      return { dayVsNightGaps, dominoChains, timeHotspots, scalpelROI, fakeCalmDays };
+    }
+
     async function runAiAnalysis(scope) {
       const keys = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       if (keys.length === 0) {
@@ -4378,19 +4507,16 @@
       const targetName = targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId);
       const anchorDate = isRadarScope ? (selectedRadarDate || toDateStr(Date.now())) : toDateStr(Date.now());
 
-      document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 八維照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
-      document.getElementById('aiMetaLine').textContent = `模型：${geminiModel} · 快速分析中...`;
-      document.getElementById('aiOutputBox').textContent = '正在擷取關鍵焦點，請稍候...';
+      document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 交叉照映 (${anchorDate.slice(5)})` : `✦ AI 交叉照映：${targetName}`;
+      document.getElementById('aiMetaLine').textContent = `模型：${geminiModel} · 正在交叉掃描盲點...`;
+      document.getElementById('aiOutputBox').textContent = '正在比對跨日傳染鏈與晝夜落差，請稍候...';
       document.getElementById('aiTourStartBtn').style.display = 'none';
       renderAiHistoryList();
       document.getElementById('aiModal').classList.add('show');
 
       const allBars = buildDailySeries(targetId, 30).filter(b => b.time <= anchorDate);
       const recentBars = allBars.slice(-14);
-      const loggedBars = recentBars.filter(b => b.volume > 0);
-      const latestBar = recentBars[recentBars.length - 1];
-      const idiom = evaluateStockIdiom(recentBars, targetName);
-      const hl = calcHalfLifeHours(targetId);
+      const crossSignals = computeCrossSignals(anchorDate, targetId, recentBars);
       const avgPoly = getAvgPolygonValues();
 
       const dimSnapshot = DIMENSIONS.map(d => ({
@@ -4400,86 +4526,68 @@
         historyAvg: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
       }));
 
-      const relevantScalpels = scalpels
-        .filter(s => toDateStr(s.ts) <= anchorDate)
-        .slice(0, 3)
-        .map(s => ({
-          date: toDateStr(s.ts),
-          dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤',
-          timeLoc: s.timeLoc,
-          fact: s.fact
-        }));
-
       const payloadData = {
         scope: isRadarScope ? 'radar' : 'kline',
         viewingDate: anchorDate,
-        latestDateHasLogs: latestBar ? latestBar.volume > 0 : false,
         targetName,
-        idiomTag: idiom.tag,
-        avgHalfLifeHours: hl,
-        recentDaysUpToViewingDate: recentBars.map(b => ({
-          date: b.time,
-          open: b.open,
-          high: b.high,
-          low: b.low,
-          close: b.close,
-          volume: b.volume,
-          ma7: b.ma7,
-          status: b.volume === 0 ? '當日未紀錄' : '有打點紀錄',
+        crossSignals,
+        loggedDaysSummary: recentBars.filter(b => b.volume > 0).map(b => ({
+          date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7,
           ...(b.notes && b.notes.length > 0 ? { eventNotes: b.notes } : {})
         })),
-        lastLoggedDay: loggedBars.length > 0 ? loggedBars[loggedBars.length - 1].time : null,
-        eightDimensions_minus5_to_plus5: dimSnapshot,
-        recentNeutralQuestionMarkFacts: relevantScalpels
+        eightDimensions_minus5_to_plus5: dimSnapshot
       };
 
       const focusRule = isRadarScope
-        ? `因為目前是「八維受力多邊形圖」，每個 highlight 的 focusType 請設為 "radar_axis"，focusKey 必須精準填入八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]（請挑出最值得注意的 2~3 個維度，例如明顯內凹、與均線落差大、或正撐住大局的軸線）。`
-        : `因為目前是「看盤折線/K線圖」，請務必包含 1 個 focusType="kline_trend"（focusKey 填 "tvChartBox"，用一句話總評整張曲線/MA7的近期趨勢），並搭配 1~2 個 focusType="kline_date"（focusKey 填該日 "YYYY-MM-DD"，會直接圈出圖上的該日位置）或 focusType="kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
+        ? `因為目前是「八維多邊形圖」，每個 highlight 的 focusType 請設為 "radar_axis"，focusKey 必須為八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]。`
+        : `因為目前是「看盤圖」，請包含 1 個 focusType="kline_trend"（focusKey 填 "tvChartBox"），以及 1~2 個 focusType="kline_date"（focusKey 填 "YYYY-MM-DD"）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
 
-      const systemPrompt = `你是一個冷靜、白話、提綱挈領的「內在股市看盤引導員」。你的任務是像在圖表旁邊貼重點便利貼一樣，點出這張圖上 2~3 個最值得使用者親自觀察的現象。
+      const systemPrompt = `你是一個極度銳利的「個人行為交叉照映分析員」。程式已經幫你從使用者的真實紀錄中算出 crossSignals（交叉盲點）。
 
-【核心定義（必須遵守）】
-1. 「0.0 平盤（±2.0 安全帶）」才是穩態；負值＝消耗/內耗；超過 +2.0 ＝過度亢奮或硬撐。多邊形（-5~+5）中圈 0.0，負分表示被該面向咬凹耗損。
-2. 【嚴防幻覺鐵律】：如果資料裡某天（例如 viewingDate）的 volume = 0 或 status = "當日未紀錄"，代表使用者「那天單純還沒打開 App 打點」，**嚴禁腦補成「防禦性斷電、休克、停擺、切斷連線」**！請直接以有紀錄的日子為主。
-3. 【時間線對齊鐵律】：不可把尚未發生或無關日子的事件硬扯成因果。
-4. 【大白話＋四不毀】：禁止使用「四價合一、下行重力、貼現、力學結構」等浮誇翻譯腔；禁止心理安慰（你辛苦了）或治療建議（多去溝通、深呼吸）。請用最精煉、人人聽得懂的短句。
+【嚴格禁止廢話與幻覺】
+1. 嚴禁複述圖表上肉眼一眼就看得到的數字（不要只寫「我爸是 -3.0 明顯內凹，代表跟爸爸有摩擦」這種沒用的話！）。
+2. 你必須優先挑出 crossSignals 裡「使用者自己沒察覺的反差、沉默角落、12小時傳染鏈、假性平盤、時段熱區、或 ? 解剖刀前後修復時間對比」，用最直白犀利的短句點出盲點。
+3. 未出現在 loggedDaysSummary 的日子代表「當天單純沒記錄」，嚴禁腦補成休克或斷電。
+4. 遵守四不毀（沒有說教、沒有心理安慰、沒有治療建議、沒有浮誇財經術語）。
 5. ${focusRule}
 
-【請務必只回傳以下純 JSON 格式】
+【只回傳純 JSON】
 {
-  "headline": "一句極白話的盤面總結（25字以內）",
+  "headline": "一句直擊盲點的總結（24字內）",
   "highlights": [
     {
-      "focusType": "${isRadarScope ? 'radar_axis' : 'kline_date 或 kline_stat'}",
-      "focusKey": "精準對應的key",
-      "label": "圈選短標題（10字以內，例：我爸 -3.0 明顯內凹）",
-      "meaning": "極白話點出這處現象代表什麼、值得看什麼（35~55字）"
+      "focusType": "${isRadarScope ? 'radar_axis' : 'kline_trend / kline_date / kline_stat'}",
+      "focusKey": "精準key",
+      "label": "短標題（10字內）",
+      "meaning": "點破背後的反差、傳染鏈或行為規律（35~55字）"
     }
   ],
-  "question": "一個直白好懂的留白觀察提問（30字以內）"
+  "question": "一個尖銳好懂的觀察提問（28字內）"
 }`;
 
-      const userText = `請分析這份數據並回傳 JSON：\n${JSON.stringify(payloadData)}`;
+      const userText = `請根據 crossSignals 與摘要輸出精準 JSON：\n${JSON.stringify(payloadData)}`;
 
       let parsedResult = null;
       let rawFallback = '';
       let usedIdx = -1;
       let lastErr = '';
+      const tStart = performance.now();
 
       for (let attempt = 0; attempt < keys.length; attempt++) {
         const idx = (lastUsedKeyIdx + attempt) % keys.length;
         const key = keys[idx];
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
+        const isLite = /flash-lite/i.test(geminiModel);
         const isG34 = /gemini-[34]/i.test(geminiModel);
+
         const makeBody = (withThinking) => JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: userText }] }],
           generationConfig: {
-            temperature: 0.35,
-            maxOutputTokens: 900,
+            maxOutputTokens: 700,
             responseMimeType: 'application/json',
-            ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
+            ...(!isG34 ? { temperature: 0.35 } : {}),
+            ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: isLite ? 'MINIMAL' : 'LOW' } } : {})
           }
         });
 
@@ -4505,7 +4613,7 @@
               const cleaned = rawFallback.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
               parsedResult = JSON.parse(cleaned);
             } catch {
-              parsedResult = { headline: '盤面照映', highlights: [{ focusType: isRadarScope ? 'radar_axis' : 'kline_stat', focusKey: isRadarScope ? 'self' : 'volume', label: '盤面重點', meaning: rawFallback }], question: '' };
+              parsedResult = { headline: '交叉照映', highlights: [{ focusType: isRadarScope ? 'radar_axis' : 'kline_trend', focusKey: isRadarScope ? 'self' : 'tvChartBox', label: '交叉重點', meaning: rawFallback }], question: '' };
             }
             usedIdx = idx;
             lastUsedKeyIdx = (idx + 1) % keys.length;
@@ -4518,6 +4626,7 @@
         }
       }
 
+      const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
       if (parsedResult) {
         const logItem = {
           id: `ai_${Date.now()}`,
@@ -4533,7 +4642,7 @@
         saveAll();
         syncPushToSheet('ailog', logItem);
 
-        document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel}) · ☁ 已自動存雲端`;
+        document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel} · ${elapsedSec}秒) · ☁ 已存雲端`;
         renderAiModalResult(logItem);
         renderAiHistoryList();
       } else {
