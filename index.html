@@ -299,20 +299,34 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 22px;
+      gap: 10px;
       width: 100%;
       z-index: 5;
     }
 
+    .bw-group {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .bw-axis-divider {
+      width: 1px;
+      height: 88px;
+      background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
     .bw-btn {
-      width: 130px;
-      height: 130px;
-      border-radius: 30px;
+      width: 96px;
+      height: 128px;
+      border-radius: 26px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
       position: relative;
       touch-action: none;
@@ -322,13 +336,32 @@
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
-    .bw-btn.is-holding { transform: scale(0.94); }
+    .bw-btn.micro-btn {
+      width: 50px;
+      height: 128px;
+      border-radius: 18px;
+      gap: 3px;
+    }
+
+    .bw-btn.is-holding { transform: scale(0.93); }
 
     .bw-btn.black-btn {
       background: linear-gradient(145deg, #1b1b1f, #0d0d10);
       border: 1.5px solid rgba(255, 255, 255, 0.18);
       color: #e4e4e7;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .bw-btn.micro-black-btn {
+      background: #101013;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #a1a1aa;
+    }
+
+    .bw-btn.micro-white-btn {
+      background: #d4d4d8;
+      border: 1px solid #e4e4e7;
+      color: #18181b;
     }
 
     .bw-btn.white-btn {
@@ -338,8 +371,10 @@
       box-shadow: 0 10px 28px rgba(255, 255, 255, 0.12);
     }
 
-    .bw-title { font-size: 26px; font-weight: 700; letter-spacing: 0.05em; }
-    .bw-sub { font-size: 11px; opacity: 0.65; letter-spacing: 0.04em; }
+    .bw-title { font-size: 24px; font-weight: 700; letter-spacing: 0.05em; }
+    .bw-btn.micro-btn .bw-title { font-size: 15px; }
+    .bw-sub { font-size: 10px; opacity: 0.68; letter-spacing: 0.02em; }
+    .bw-btn.micro-btn .bw-sub { font-size: 9.5px; opacity: 0.78; font-variant-numeric: tabular-nums; }
 
     .quick-footer-actions {
       display: flex;
@@ -1539,15 +1574,28 @@
 
           <div class="tap-arena" id="tapArena">
             <canvas class="ripple-canvas" id="rippleCanvas"></canvas>
-            <div class="arena-hint" id="arenaHint">輕點秒記 · 長按半衰期漣漪消磁</div>
+            <div class="arena-hint" id="arenaHint">輕點記刻度 · 長按漣漪純自癒（不改數值）</div>
             <div class="bw-pair">
-              <div class="bw-btn black-btn" id="btnBlack" role="button" tabindex="0">
-                <div class="bw-title">黑</div>
-                <div class="bw-sub">廢熱 · 偏離</div>
+              <div class="bw-group">
+                <div class="bw-btn black-btn" id="btnBlack" role="button" tabindex="0">
+                  <div class="bw-title">黑</div>
+                  <div class="bw-sub">耗損 -1.0</div>
+                </div>
+                <div class="bw-btn micro-btn micro-black-btn" id="btnMicroBlack" role="button" tabindex="0">
+                  <div class="bw-title">微</div>
+                  <div class="bw-sub">-0.2</div>
+                </div>
               </div>
-              <div class="bw-btn white-btn" id="btnWhite" role="button" tabindex="0">
-                <div class="bw-title">白</div>
-                <div class="bw-sub">自洽 · 拉回</div>
+              <div class="bw-axis-divider" title="0.0 平衡中軸"></div>
+              <div class="bw-group">
+                <div class="bw-btn micro-btn micro-white-btn" id="btnMicroWhite" role="button" tabindex="0">
+                  <div class="bw-title">微</div>
+                  <div class="bw-sub">+0.2</div>
+                </div>
+                <div class="bw-btn white-btn" id="btnWhite" role="button" tabindex="0">
+                  <div class="bw-title">白</div>
+                  <div class="bw-sub">拉回 +1.0</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1579,8 +1627,9 @@
         <div id="tvDetailView" class="tv-detail-view">
           <div class="detail-top-nav">
             <button class="back-pill" id="backToListBtn">← 觀察清單</button>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:6px;">
               <button class="info-circle-btn" id="openGuideFromDetail" title="看盤指南">ⓘ</button>
+              <button class="ai-pill-btn" style="padding:6px 10px; background:rgba(24,24,28,0.75);" id="aiHistoryDetailBtn" title="查看歷史照映">📜 紀錄</button>
               <button class="ai-pill-btn" id="aiAnalyzeDetailBtn">✦ AI 照映</button>
             </div>
           </div>
@@ -1608,6 +1657,7 @@
 
           <div class="tv-chart-box" id="tvChartBox">
             <div id="tvChartContainer"></div>
+            <div id="aiChartSpotPin" style="position:absolute; width:30px; height:30px; margin-left:-15px; margin-top:-15px; pointer-events:none; display:none;"></div>
             <button class="chart-info-pill" data-term="chart_visual" data-spotlight-target="#tvChartBox">ⓘ 圖示解讀</button>
             <button class="chart-mode-toggle" id="chartModeToggle">🕯️ 切換 K 線</button>
           </div>
@@ -1657,6 +1707,7 @@
                 <div class="radar-subtitle">中圈 0.0 · 內凹 -5 耗損 · 外擴 +5 支撐</div>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
+                <button class="ai-pill-btn" style="padding:5px 9px; font-size:11px; background:rgba(24,24,28,0.75);" id="aiHistoryRadarBtn" title="查看歷史照映">📜</button>
                 <button class="ai-pill-btn" style="padding:5px 10px; font-size:11px;" id="aiAnalyzeRadarBtn">✦ AI 照映</button>
                 <button class="toggle-pill on" id="toggleAvgOutlineBtn">歷史均線</button>
               </div>
@@ -1789,8 +1840,8 @@
         <input type="datetime-local" class="form-input" id="bfDatetime" />
       </div>
       <div class="form-group">
-        <label class="form-label">震盪振幅：<span id="bfAmpDisplay">1.5</span></label>
-        <input type="range" min="1" max="5" step="0.5" value="1.5" id="bfAmp" style="width:100%; accent-color:#ffffff;" />
+        <label class="form-label">震盪振幅：<span id="bfAmpDisplay">1.0</span></label>
+        <input type="range" min="0.2" max="5" step="0.2" value="1.0" id="bfAmp" style="width:100%; accent-color:#ffffff;" />
       </div>
       <div class="form-group">
         <label class="form-label">對象維度（可選）</label>
@@ -2339,7 +2390,7 @@
 
         dayEvents.forEach(ev => {
           const delta = ev.polarity === 'white' ? ev.amp : -ev.amp;
-          curr = Math.max(-10, Math.min(10, curr + delta));
+          curr = curr + delta;
           if (curr > high) high = curr;
           if (curr < low) low = curr;
           intradayPoints.push({ ts: ev.ts, val: Number(curr.toFixed(2)), ev });
@@ -2391,7 +2442,6 @@
           }
         }
         curr += ev.polarity === 'white' ? ev.amp : -ev.amp;
-        curr = Math.max(-10, Math.min(10, curr));
 
         if (curr <= -1.2 && troughStart === null) troughStart = ev.ts;
         else if (curr >= -0.3 && troughStart !== null) {
@@ -2429,12 +2479,14 @@
       if (today.close > 2.0) return { tag: '正乖離過熱', tone: 'neg', sentence: `【${name}】向上突破 +2.0 安全通道，留意過度亢奮乖離。` };
       if (today.volume >= 4 && Math.abs(today.close - today.open) < 0.8 && maxRange >= 2.0) return { tag: '爆量洗盤', tone: 'neg', sentence: `今日【${name}】爆量多空交戰（${today.volume}次），內耗拉扯劇烈。` };
       if (lowerWick >= 1.4 && today.close >= today.open - 0.3) return { tag: '長下影線止跌', tone: 'calm', sentence: `今日【${name}】盤中雖見下殺，但已拉出長下影線收復基準。` };
-      if (today.close - today.open <= -1.5) return { tag: '開高走低', tone: 'neg', sentence: `今日【${name}】呈現開高走低，廢熱壓過基準線。` };
-      if (today.open <= -1.2 && today.close >= 0) return { tag: '破底翻', tone: 'calm', sentence: `【${name}】從低檔強勢翻揚收復平盤，自洽力道明確。` };
+      if (today.close - today.open <= -1.0) return { tag: '開高走低', tone: 'neg', sentence: `今日【${name}】呈現開高走低，重心往下壓低。` };
+      if (today.open <= -1.2 && today.close >= -0.3) return { tag: '破底翻', tone: 'calm', sentence: `【${name}】從低檔強勢翻揚收復平盤，自洽力道明確。` };
       if (upperWick >= 1.4 && lowerWick >= 1.4) return { tag: '劇烈十字星', tone: 'neg', sentence: `今日【${name}】上下影線拉扯巨大，擺盪幅度明顯。` };
       if (today.volume <= 2 && Math.abs(today.close) <= 1.5) return { tag: '量縮價穩', tone: 'calm', sentence: `今日【${name}】量縮價穩，處於 ±2.0 自洽黃金通道內。` };
-      if (today.close > today.open) return { tag: '溫和回穩', tone: 'calm', sentence: `今日【${name}】重心逐步往基準中軸靠攏。` };
-      return { tag: '震盪整理', tone: 'neutral', sentence: `今日【${name}】於區間內小幅整理中。` };
+      if (Math.abs(today.close) < Math.abs(today.open) && Math.abs(today.close - today.open) >= 0.2) {
+        return { tag: '溫和回穩', tone: 'calm', sentence: `今日【${name}】重心逐步往 0.0 基準中軸收斂。` };
+      }
+      return { tag: '震盪整理', tone: 'neutral', sentence: `今日【${name}】於區間內整理中。` };
     }
 
     // 找尋今日最深波谷對應維度（供解剖刀預設預選）
@@ -2709,8 +2761,8 @@
 
         if (elapsedSec > 0.35) {
           const phase = Math.floor(elapsedSec / 4) % 2 === 0 ? '緩慢吸氣 · 稀釋中' : '緩慢吐氣 · 鬆手成光';
-          const ampPreview = Math.min(5.0, 1.0 + elapsedSec * 0.55).toFixed(1);
-          arenaHint.textContent = `${phase} (振幅 ${ampPreview})`;
+          const sign = activeHold.polarity === 'black' ? '-' : '+';
+          arenaHint.textContent = `${phase} · 純呼吸自癒（刻度 ${sign}${activeHold.fixedAmp.toFixed(1)}）`;
         }
       }
 
@@ -2738,7 +2790,7 @@
       else animFrameId = null;
     }
 
-    function bindBWButton(btnEl, polarity) {
+    function bindBWButton(btnEl, polarity, fixedAmp = 1.0) {
       btnEl.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         resizeRippleCanvas();
@@ -2750,21 +2802,21 @@
         btnEl.classList.add('is-holding');
         if (navigator.vibrate) navigator.vibrate(10);
 
-        activeHold = { btnEl, polarity, startTs: performance.now(), lastSpawn: 0, cx, cy, ripples: [] };
+        activeHold = { btnEl, polarity, fixedAmp, startTs: performance.now(), lastSpawn: 0, cx, cy, ripples: [] };
         if (!animFrameId) animFrameId = requestAnimationFrame(renderRippleLoop);
       });
 
       const finishHold = (cancelled = false) => {
-        if (!activeHold || activeHold.polarity !== polarity) return;
+        if (!activeHold || activeHold.btnEl !== btnEl) return;
         const elapsedSec = (performance.now() - activeHold.startTs) / 1000;
         btnEl.classList.remove('is-holding');
-        document.getElementById('arenaHint').textContent = '輕點秒記 · 長按半衰期漣漪消磁';
+        document.getElementById('arenaHint').textContent = '輕點記刻度 · 長按漣漪純自癒（不改數值）';
 
         const cx = activeHold.cx, cy = activeHold.cy;
         activeHold = null;
         if (cancelled) return;
 
-        const amp = elapsedSec < 0.35 ? 1.0 : Number(Math.min(5.0, 1.0 + elapsedSec * 0.55).toFixed(1));
+        const amp = fixedAmp;
         if (elapsedSec >= 0.35) {
           flashAnim = { cx, cy, startTs: performance.now() };
           if (!animFrameId) animFrameId = requestAnimationFrame(renderRippleLoop);
@@ -3336,27 +3388,27 @@
         let calibratedCount = 0;
         DIMENSIONS.forEach(d => {
           const v = currentRadarValues[d.id] || 0;
-          if (v <= -1.5) {
+          if (v <= -0.5) {
             const hasBlack = events.some(e => toDateStr(e.ts) === targetDate && e.dim === d.id && e.polarity === 'black');
             if (!hasBlack) {
               events.push({
                 id: `poly_${targetDate}_${d.id}`,
                 ts: nowTs,
                 polarity: 'black',
-                amp: Number(Math.min(4.0, Math.abs(v) * 0.65).toFixed(1)),
+                amp: Number(Math.max(0.2, Math.abs(v) * 0.5).toFixed(1)),
                 dim: d.id,
                 source: 'polygon'
               });
               calibratedCount++;
             }
-          } else if (v >= 1.5) {
+          } else if (v >= 0.5) {
             const hasWhite = events.some(e => toDateStr(e.ts) === targetDate && e.dim === d.id && e.polarity === 'white');
             if (!hasWhite) {
               events.push({
                 id: `poly_${targetDate}_${d.id}`,
                 ts: nowTs,
                 polarity: 'white',
-                amp: Number(Math.min(4.0, v * 0.65).toFixed(1)),
+                amp: Number(Math.max(0.2, v * 0.5).toFixed(1)),
                 dim: d.id,
                 source: 'polygon'
               });
@@ -4006,10 +4058,10 @@
         watch: '掃一眼右側的股票語言標籤，3 秒內就能定位「這段時間是哪一面在開高走低或爆量」。'
       },
       chart_visual: {
-        title: '圖示說明：K 線與指標圖面',
-        stock: '白K（實心白棒）＝收盤高於開盤；黑K（暗芯亮框空心棒）＝收盤低於開盤；上下細線＝盤中極端波幅；底部柱狀＝成交量。',
-        reactor: '橘色線為 7 日均線（慣性趨勢），兩條點線為 ±2.0 安全平衡帶，金色 📌 箭頭指出的日期代表附註了重點大震盪事件。',
-        watch: '點選上方 📌 膠囊或直接點擊圖表任一日 K 棒，即可鎖定顯示該日的開高低收數字與重點事件。'
+        title: '圖示說明：折線圖與 K 線圖面',
+        stock: '【面積折線（曲線）】：白線連貫每日收盤趨勢，下方透明陰影顯示偏離 0.0 的距離。\n【黑白 K 線】：實心白 K＝收盤高於開盤（向上回穩或振奮）；空心亮框黑 K＝收盤低於開盤（向下消耗）；上下細線＝盤中最高低波幅；底部直條＝成交量。',
+        reactor: '橘色線為 7 日均線（慣性趨勢），兩條點線為 ±2.0 安全平衡帶，金色 📌 箭頭代表附註了重點事件。',
+        watch: '曲線模式看大趨勢與橘線距離；點右下角切換 K 線可看當日拉扯影線與成交量。點選上方 📌 膠囊或直接點圖表任一天可鎖定明細。'
       },
       radar_visual: {
         title: '圖示說明：八維多邊形圖形',
@@ -4156,12 +4208,18 @@
     let activeTourState = null;
 
     function resolveAiHighlightTarget(hl, scope) {
+      const pinEl = document.getElementById('aiChartSpotPin');
+      if (pinEl) pinEl.style.display = 'none';
+
       if (scope === 'radar' || hl.focusType === 'radar_axis') {
         const el = document.querySelector(`[data-radar-focus="${hl.focusKey}"]`);
         if (el) return el;
         return document.getElementById('radarSvg');
       }
-      if (hl.focusType === 'kline_date' && lastDetailChartCtx) {
+      if (hl.focusType === 'kline_trend' || hl.focusKey === 'tvChartBox') {
+        return document.getElementById('tvChartBox');
+      }
+      if (hl.focusType === 'kline_date' && lastDetailChartCtx && tvChart) {
         const bar = lastDetailChartCtx.bars.find(b => b.time === hl.focusKey);
         if (bar) {
           pinnedDetailDate = bar.time;
@@ -4169,14 +4227,26 @@
           if (typeof tvChart.setCrosshairPosition === 'function') {
             tvChart.setCrosshairPosition(bar.close, bar.time, lastDetailChartCtx.mainSeries);
           }
-          return bar.notes && bar.notes.length > 0
-            ? document.getElementById('detailEventNote')
-            : document.getElementById('ohlcReadout');
+          const x = tvChart.timeScale().timeToCoordinate(bar.time);
+          const y = lastDetailChartCtx.mainSeries.priceToCoordinate(bar.close);
+          if (pinEl && x !== null && y !== null && x >= 10 && y >= 10) {
+            pinEl.style.left = `${x}px`;
+            pinEl.style.top = `${y}px`;
+            pinEl.style.display = 'block';
+            return pinEl;
+          }
+          return document.getElementById('tvChartBox');
         }
       }
       const statRow = document.querySelector(`#tvDetailView [data-term="${hl.focusKey}"]`);
       if (statRow) return statRow;
       return document.getElementById('tvChartBox');
+    }
+
+    function closeTourOverlay() {
+      const pinEl = document.getElementById('aiChartSpotPin');
+      if (pinEl) pinEl.style.display = 'none';
+      document.getElementById('glossaryBackdrop').classList.remove('show');
     }
 
     function showAiTourStep(idx) {
@@ -4205,13 +4275,31 @@
       requestAnimationFrame(() => positionGlossaryFloating(targetEl));
 
       document.getElementById('tourPrevBtn').addEventListener('click', () => showAiTourStep(clampedIdx - 1));
-      document.getElementById('tourCloseBtn').addEventListener('click', () => {
-        document.getElementById('glossaryBackdrop').classList.remove('show');
-      });
+      document.getElementById('tourCloseBtn').addEventListener('click', closeTourOverlay);
       document.getElementById('tourNextBtn').addEventListener('click', () => {
-        if (isLast) document.getElementById('glossaryBackdrop').classList.remove('show');
+        if (isLast) closeTourOverlay();
         else showAiTourStep(clampedIdx + 1);
       });
+    }
+
+    function openAiHistoryModal(scope) {
+      const isRadarScope = scope === 'radar';
+      const targetId = isRadarScope ? 'ALL' : currentDetailTarget;
+      const targetName = targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId);
+
+      document.getElementById('aiModalTitle').textContent = '📜 歷史 AI 照映紀錄';
+      renderAiHistoryList();
+
+      const preferred = aiLogs.find(l => l.scope === scope && (isRadarScope || l.target === targetName)) || aiLogs[0];
+      if (preferred) {
+        document.getElementById('aiMetaLine').textContent = `雲端紀錄 · ${toDateStr(preferred.ts)} ${toTimeStr(preferred.ts)} · ${preferred.target}`;
+        renderAiModalResult(preferred);
+      } else {
+        document.getElementById('aiMetaLine').textContent = '目前尚無歷史紀錄';
+        document.getElementById('aiOutputBox').textContent = '尚未做過 AI 照映，請點擊「✦ AI 照映」產生第一份分析（會自動存入雲端）。';
+        document.getElementById('aiTourStartBtn').style.display = 'none';
+      }
+      document.getElementById('aiModal').classList.add('show');
     }
 
     function renderAiModalResult(logItem) {
@@ -4347,7 +4435,7 @@
 
       const focusRule = isRadarScope
         ? `因為目前是「八維受力多邊形圖」，每個 highlight 的 focusType 請設為 "radar_axis"，focusKey 必須精準填入八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]（請挑出最值得注意的 2~3 個維度，例如明顯內凹、與均線落差大、或正撐住大局的軸線）。`
-        : `因為目前是「K線走勢圖」，每個 highlight 的 focusType 請設為 "kline_date"（focusKey 填該日 "YYYY-MM-DD"，例如大震盪或有 eventNotes 的日期）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。請挑出 2~3 個最關鍵的現象。`;
+        : `因為目前是「看盤折線/K線圖」，請務必包含 1 個 focusType="kline_trend"（focusKey 填 "tvChartBox"，用一句話總評整張曲線/MA7的近期趨勢），並搭配 1~2 個 focusType="kline_date"（focusKey 填該日 "YYYY-MM-DD"，會直接圈出圖上的該日位置）或 focusType="kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
 
       const systemPrompt = `你是一個冷靜、白話、提綱挈領的「內在股市看盤引導員」。你的任務是像在圖表旁邊貼重點便利貼一樣，點出這張圖上 2~3 個最值得使用者親自觀察的現象。
 
@@ -4467,8 +4555,10 @@
       renderWeekDots();
       renderTab1Live();
 
-      bindBWButton(document.getElementById('btnBlack'), 'black');
-      bindBWButton(document.getElementById('btnWhite'), 'white');
+      bindBWButton(document.getElementById('btnBlack'), 'black', 1.0);
+      bindBWButton(document.getElementById('btnMicroBlack'), 'black', 0.2);
+      bindBWButton(document.getElementById('btnMicroWhite'), 'white', 0.2);
+      bindBWButton(document.getElementById('btnWhite'), 'white', 1.0);
 
       document.getElementById('bloomSkipBtn').addEventListener('click', closeBloomSelector);
       document.getElementById('retagLastBtn').addEventListener('click', () => {
@@ -4583,16 +4673,16 @@
       document.getElementById('openGuideFromDetail').addEventListener('click', (e) => {
         openFullGlossaryList(e.currentTarget);
       });
-      document.getElementById('closeGlossaryBtn').addEventListener('click', () => {
-        document.getElementById('glossaryBackdrop').classList.remove('show');
-      });
+      document.getElementById('closeGlossaryBtn').addEventListener('click', closeTourOverlay);
       document.getElementById('glossaryBackdrop').addEventListener('click', (e) => {
         if (e.target.id === 'glossaryBackdrop' || e.target.id === 'coachLeaderSvg') {
-          document.getElementById('glossaryBackdrop').classList.remove('show');
+          closeTourOverlay();
         }
       });
 
-      // AI 盤面照映綁定
+      // AI 盤面照映與歷史檢視綁定
+      document.getElementById('aiHistoryDetailBtn').addEventListener('click', () => openAiHistoryModal('detail'));
+      document.getElementById('aiHistoryRadarBtn').addEventListener('click', () => openAiHistoryModal('radar'));
       document.getElementById('aiAnalyzeDetailBtn').addEventListener('click', () => runAiAnalysis('detail'));
       document.getElementById('aiAnalyzeRadarBtn').addEventListener('click', () => runAiAnalysis('radar'));
       document.getElementById('aiTourStartBtn').addEventListener('click', () => {
