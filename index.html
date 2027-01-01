@@ -1261,8 +1261,8 @@
 
     .glossary-card {
       position: fixed;
-      width: min(330px, calc(100vw - 28px));
-      max-height: 54dvh;
+      width: min(344px, calc(100vw - 24px));
+      max-height: 64dvh;
       overflow-y: auto;
       background: rgba(18, 18, 22, 0.88);
       backdrop-filter: blur(18px);
@@ -1539,6 +1539,74 @@
       padding-top: 10px;
       border-top: 1px solid var(--border);
     }
+
+    .tour-evidence-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mini-day-card {
+      background: rgba(9, 9, 11, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .mini-day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .mini-day-header strong { color: var(--accent-gold); }
+    .mini-day-jump {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .mini-day-svg { width: 100%; height: 48px; display: block; }
+    .mini-day-events {
+      font-size: 10.5px;
+      color: #a1a1aa;
+      line-height: 1.4;
+      margin-top: 4px;
+    }
+    .ev-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .ev-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(212, 163, 115, 0.16);
+      border: 1px solid rgba(212, 163, 115, 0.4);
+      color: var(--accent-gold);
+    }
+    .ev-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+    .ev-bar-track {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .ev-bar-fill { height: 100%; background: var(--accent-gold); border-radius: 3px; }
   </style>
 </head>
 <body>
@@ -1890,6 +1958,13 @@
           <button type="button" class="micro-chip model-preset-chip" data-model="gemini-3.8-flash">🧠 深度 3.8-flash</button>
         </div>
       </div>
+      <div class="form-group">
+        <label class="form-label">AI 照映思考機制</label>
+        <select class="form-select" id="aiModeSelect">
+          <option value="deep">🧠 雙段深度核實（預設：分析＋自我查證，品質最高）</option>
+          <option value="single">⚡ 單段直出（最快 1~2 秒）</option>
+        </select>
+      </div>
       <button class="primary-cta" style="margin-bottom:14px;" id="saveAiConfigBtn">儲存 AI 設定</button>
 
       <div class="form-group" style="padding-top:12px; border-top:1px solid var(--border);">
@@ -1989,11 +2064,13 @@
     const STORAGE_KEY_ACTIVE_PROFILE = 'star_new_reactor_v4_active_profile';
     const STORAGE_KEY_GEMINI_KEYS = 'star_new_reactor_v4_gemini_keys';
     const STORAGE_KEY_GEMINI_MODEL = 'star_new_reactor_v4_gemini_model';
+    const STORAGE_KEY_AI_DEEP_MODE = 'star_new_reactor_v5_ai_mode';
     const DEFAULT_GSHEET_URL = '';
 
     let gsheetUrl = localStorage.getItem(STORAGE_KEY_GSHEET_URL) || DEFAULT_GSHEET_URL;
     let geminiKeysRaw = localStorage.getItem(STORAGE_KEY_GEMINI_KEYS) || '';
     let geminiModel = localStorage.getItem(STORAGE_KEY_GEMINI_MODEL) || 'gemini-3.5-flash-lite';
+    let aiMode = localStorage.getItem(STORAGE_KEY_AI_DEEP_MODE) || 'deep';
     let lastUsedKeyIdx = 0;
 
     const DIMENSIONS = [
@@ -3687,6 +3764,7 @@
         document.getElementById('gsheetUrlInput').value = gsheetUrl;
         document.getElementById('geminiKeysInput').value = geminiKeysRaw;
         document.getElementById('geminiModelInput').value = geminiModel;
+        document.getElementById('aiModeSelect').value = aiMode;
         document.getElementById('settingsModal').classList.add('show');
       });
       document.querySelectorAll('.model-preset-chip').forEach(btn => {
@@ -3697,10 +3775,12 @@
       document.getElementById('saveAiConfigBtn').addEventListener('click', () => {
         geminiKeysRaw = document.getElementById('geminiKeysInput').value.trim();
         geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-3.5-flash-lite';
+        aiMode = document.getElementById('aiModeSelect').value || 'deep';
         localStorage.setItem(STORAGE_KEY_GEMINI_KEYS, geminiKeysRaw);
         localStorage.setItem(STORAGE_KEY_GEMINI_MODEL, geminiModel);
+        localStorage.setItem(STORAGE_KEY_AI_DEEP_MODE, aiMode);
         const cnt = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean).length;
-        showToast(cnt > 0 ? `已儲存 ${cnt} 組 Key（${geminiModel}）` : '已清空 API Key');
+        showToast(cnt > 0 ? `已儲存 ${cnt} 組 Key（${aiMode === 'deep' ? '雙段深度' : '單段極速'}）` : '已清空 API Key');
       });
       let gsheetDebounce = null;
       const handleGsheetUrlChange = () => {
@@ -4311,6 +4391,130 @@
       }
     }
 
+    function renderMiniDayCardHtml(dateStr, highlightEvIds = []) {
+      const bars = buildDailySeries('ALL', 45);
+      const bar = bars.find(b => b.time === dateStr);
+      if (!bar) return '';
+      const pts = bar.intradayPoints;
+      const W = 280, H = 48;
+      const vals = pts.map(p => p.val);
+      const minY = Math.min(-2.5, ...vals) - 0.3;
+      const maxY = Math.max(2.5, ...vals) + 0.3;
+      const yOf = v => H - ((v - minY) / (maxY - minY || 1)) * (H - 10) - 5;
+      const zeroY = yOf(0);
+
+      const coords = pts.map((p, i) => ({
+        x: pts.length === 1 ? W * 0.2 : 10 + (i / Math.max(1, pts.length - 1)) * (W - 20),
+        y: yOf(p.val),
+        p
+      }));
+      const pathD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+      const lineCol = bar.close < -1.5 ? '#e63946' : '#e4e4e7';
+
+      const evLines = pts.slice(1).map(p => p.ev).filter(Boolean).map(ev => {
+        const dName = DIMENSIONS.find(d => d.id === ev.dim)?.name || '大盤';
+        const sign = ev.polarity === 'black' ? '-' : '+';
+        const isHl = highlightEvIds.includes(ev.id);
+        return `<span style="${isHl ? 'color:#ffffff;font-weight:700;' : ''}">${toTimeStr(ev.ts)} ${dName}(${sign}${ev.amp.toFixed(1)})${ev.note ? '📌' : ''}</span>`;
+      }).join(' → ');
+
+      return `
+        <div class="mini-day-card">
+          <div class="mini-day-header">
+            <span><strong>${dateStr.slice(5)} 盤中折線</strong>（收 ${bar.close >= 0 ? '+' : ''}${bar.close.toFixed(1)} · ${bar.volume}筆）</span>
+            <button class="mini-day-jump" data-jump-tap-date="${dateStr}">查看該日 ↗</button>
+          </div>
+          <svg class="mini-day-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+            <line x1="0" y1="${zeroY.toFixed(1)}" x2="${W}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.2)" stroke-dasharray="3 3" stroke-width="1" />
+            <path d="${pathD}" fill="none" stroke="${lineCol}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            ${coords.slice(1).map(c => {
+              const ev = c.p.ev;
+              const isHl = ev && highlightEvIds.includes(ev.id);
+              const fill = isHl ? '#d4a373' : (ev && ev.polarity === 'black' ? '#27272a' : '#ffffff');
+              const stroke = isHl ? '#ffffff' : '#a1a1aa';
+              return `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isHl ? 3.8 : 2.3}" fill="${fill}" stroke="${stroke}" stroke-width="1" />`;
+            }).join('')}
+          </svg>
+          <div class="mini-day-events">${evLines || '當日無額外打點'}</div>
+        </div>
+      `;
+    }
+
+    function renderEvidenceProofHtml(hl, evidenceCatalog) {
+      const cat = evidenceCatalog || {};
+      const eids = Array.isArray(hl.evidenceIds) ? hl.evidenceIds : [];
+      const chunks = [];
+      const datesToPlot = new Set();
+      const hlEvIds = [];
+
+      eids.forEach(eid => {
+        const ev = cat[eid];
+        if (!ev) return;
+        if (Array.isArray(ev.dates)) ev.dates.forEach(d => datesToPlot.add(d));
+        if (Array.isArray(ev.eventIds)) ev.eventIds.forEach(id => hlEvIds.push(id));
+
+        if (ev.type === 'time_hotspot' && ev.slots) {
+          const total = Object.values(ev.slots).reduce((a, b) => a + b, 0) || 1;
+          chunks.push(`
+            <div class="mini-day-card">
+              <div class="mini-day-header"><strong>[${eid}] 黑點時段熱區分佈</strong><span>共 ${total} 筆</span></div>
+              ${Object.entries(ev.slots).map(([slot, cnt]) => `
+                <div class="ev-bar-row">
+                  <span style="width:68px; color:var(--text-muted);">${slot}</span>
+                  <div class="ev-bar-track"><div class="ev-bar-fill" style="width:${Math.round((cnt / total) * 100)}%;"></div></div>
+                  <span style="width:32px; text-align:right;">${cnt}筆</span>
+                </div>
+              `).join('')}
+            </div>
+          `);
+        } else if (ev.type === 'day_night_gap') {
+          chunks.push(`
+            <div class="mini-day-card">
+              <div class="mini-day-header"><strong>[${eid}] 晝夜數據對照（${escapeHtml(ev.dim)}）</strong></div>
+              <div class="mini-day-events">
+                白天14日淨值：<strong style="color:#fff;">${ev.dayNet >= 0 ? '+' : ''}${ev.dayNet}</strong>（黑點 ${ev.dayBlacks} 次）
+                ｜ 盤後多邊形給分：<strong style="color:#ff8a93;">${ev.polyVal >= 0 ? '+' : ''}${ev.polyVal}</strong>
+              </div>
+            </div>
+          `);
+        } else if (ev.type === 'scalpel_roi') {
+          chunks.push(`
+            <div class="mini-day-card">
+              <div class="mini-day-header"><strong>[${eid}]「?」解剖刀修復時速對帳</strong></div>
+              <div class="mini-day-events">
+                有使用「?」解剖：<strong style="color:#fff;">平均 ${ev.withAvg ?? '--'} 小時</strong>（${ev.countWith}次）
+                ｜ 沒使用硬撐：<strong style="color:#ff8a93;">平均 ${ev.withoutAvg ?? '--'} 小時</strong>（${ev.countWithout}次）
+              </div>
+            </div>
+          `);
+        } else if (ev.type === 'domino' && Array.isArray(ev.occurrences)) {
+          chunks.push(`
+            <div class="mini-day-card">
+              <div class="mini-day-header"><strong>[${eid}] 連鎖發生時間軸</strong><span>${ev.occurrences.length} 次</span></div>
+              <div class="mini-day-events">
+                ${ev.occurrences.map(o => `• ${o.date.slice(5)}：${o.fromTime} ${ev.fromName}(-${o.fromAmp}) ➔ ${o.toTime} ${ev.toName}(-${o.toAmp}) <span style="color:var(--accent-gold);">[+${o.gapHours}h]</span>`).join('<br>')}
+              </div>
+            </div>
+          `);
+        }
+      });
+
+      if (Array.isArray(hl.focusDates)) {
+        hl.focusDates.forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) datesToPlot.add(d); });
+      }
+      if (hl.focusType === 'kline_date' && /^\d{4}-\d{2}-\d{2}$/.test(hl.focusKey)) {
+        datesToPlot.add(hl.focusKey);
+      }
+
+      Array.from(datesToPlot).slice(0, 3).forEach(dStr => {
+        const cardHtml = renderMiniDayCardHtml(dStr, hlEvIds);
+        if (cardHtml) chunks.push(cardHtml);
+      });
+
+      if (chunks.length === 0) return '';
+      return `<div class="tour-evidence-wrap">${chunks.join('')}</div>`;
+    }
+
     function showAiTourStep(idx) {
       if (!activeTourState || !activeTourState.result?.highlights?.length) return;
       syncChartToTourState();
@@ -4322,6 +4526,11 @@
       const targetEl = resolveAiHighlightTarget(hl, activeTourState.scope);
 
       const stepPrefix = list.length > 1 ? `${clampedIdx + 1}/${list.length} · ` : '';
+      const evBadges = Array.isArray(hl.evidenceIds) && hl.evidenceIds.length > 0
+        ? `<div class="ev-badge-row">${hl.evidenceIds.map(id => `<span class="ev-badge">證據 ${escapeHtml(id)}</span>`).join('')}</div>`
+        : '';
+      const evidenceHtml = renderEvidenceProofHtml(hl, activeTourState.evidenceCatalog);
+
       document.getElementById('glTitle').textContent = `✦ ${stepPrefix}${hl.label}`;
       const navHtml = list.length === 1
         ? `<div class="tour-nav-row" style="justify-content:flex-end;"><button class="subtle-chip-btn" id="tourCloseBtn" style="background:rgba(255,255,255,0.14); color:#fff;">完成 ✓</button></div>`
@@ -4332,15 +4541,26 @@
           </div>`;
 
       document.getElementById('glBody').innerHTML = `
-        <div class="gl-sec" style="margin-bottom:${isLast && activeTourState.result.question ? '10px' : '0'};">
+        <div class="gl-sec" style="margin-bottom:${isLast && activeTourState.result.question ? '8px' : '0'};">
           <div class="gl-sec-text">${escapeHtml(hl.meaning)}</div>
+          ${evBadges}
         </div>
+        ${evidenceHtml}
         ${isLast && activeTourState.result.question ? `<div class="ai-question-box">💬 ${escapeHtml(activeTourState.result.question)}</div>` : ''}
         ${navHtml}
       `;
 
       document.getElementById('glossaryBackdrop').classList.add('show');
       requestAnimationFrame(() => positionGlossaryFloating(targetEl));
+
+      document.querySelectorAll('[data-jump-tap-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedTapDate = btn.dataset.jumpTapDate;
+          selectedIntradayEvId = null;
+          closeTourOverlay();
+          switchTab('tap');
+        });
+      });
 
       const prevBtn = document.getElementById('tourPrevBtn');
       if (prevBtn) prevBtn.addEventListener('click', () => showAiTourStep(clampedIdx - 1));
@@ -4389,7 +4609,7 @@
         <div class="ai-headline">${escapeHtml(res.headline || '')}</div>
         ${res.highlights.map((h, i) => `
           <div class="ai-hl-card" data-tour-idx="${i}">
-            <div class="ai-hl-title">◎ ${i + 1}. ${escapeHtml(h.label)}</div>
+            <div class="ai-hl-title">◎ ${i + 1}. ${escapeHtml(h.label)} ${Array.isArray(h.evidenceIds) && h.evidenceIds.length ? `<span style="font-size:10px;opacity:0.85;">[${h.evidenceIds.join(',')}]</span>` : ''}</div>
             <div class="ai-hl-desc">${escapeHtml(h.meaning)}</div>
           </div>
         `).join('')}
@@ -4400,6 +4620,7 @@
         scope: logItem.scope,
         targetId: logItem.targetId || (logItem.scope === 'radar' ? 'RADAR' : currentDetailTarget),
         targetDate: normalizeDateStr(logItem.targetDate),
+        evidenceCatalog: res.evidenceCatalog || {},
         result: res,
         idx: 0
       };
@@ -4757,6 +4978,375 @@
         document.getElementById('aiMetaLine').textContent = `全部 ${keys.length} 組 Key 嘗試均未成功`;
         document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${lastErr}\n\n請至設定 ⚙ 檢查 API Key 或模型名稱。`;
       }
+    }
+
+    function computeCrossSignalsV2(anchorDate, targetId, recentBars) {
+      const anchorEndTs = new Date(anchorDate + 'T23:59:59').getTime();
+      const evs = events
+        .filter(e => e.ts <= anchorEndTs && e.source !== 'polygon')
+        .sort((a, b) => a.ts - b.ts);
+      const recent14Ts = anchorEndTs - 14 * 86400000;
+      const evs14 = evs.filter(e => e.ts >= recent14Ts);
+
+      const evidenceCatalog = {};
+      let eSeq = 1;
+      const addEvid = (obj) => {
+        const id = `E${eSeq++}`;
+        evidenceCatalog[id] = { id, ...obj };
+        return id;
+      };
+
+      const pairMap = {};
+      for (let i = 0; i < evs.length; i++) {
+        const a = evs[i];
+        if (a.polarity !== 'black' || !a.dim) continue;
+        for (let j = i + 1; j < evs.length; j++) {
+          const b = evs[j];
+          const gapHr = (b.ts - a.ts) / 3600000;
+          if (gapHr > 12) break;
+          if (b.polarity === 'black' && b.dim && b.dim !== a.dim) {
+            const key = `${a.dim}->${b.dim}`;
+            if (!pairMap[key]) pairMap[key] = [];
+            if (!pairMap[key].some(o => o.fromEvId === a.id)) {
+              pairMap[key].push({
+                date: toDateStr(a.ts),
+                fromEvId: a.id,
+                toEvId: b.id,
+                fromTime: toTimeStr(a.ts),
+                toTime: toTimeStr(b.ts),
+                fromAmp: a.amp,
+                toAmp: b.amp,
+                gapHours: Number(gapHr.toFixed(1))
+              });
+            }
+          }
+        }
+      }
+      const dominoChains = Object.entries(pairMap)
+        .filter(([, occs]) => occs.length >= 2)
+        .sort((a, b) => b[1].length - a[1].length)
+        .slice(0, 3)
+        .map(([k, occs]) => {
+          const [fromId, toId] = k.split('->');
+          const fName = DIMENSIONS.find(d => d.id === fromId)?.name || fromId;
+          const tName = DIMENSIONS.find(d => d.id === toId)?.name || toId;
+          const dates = Array.from(new Set(occs.map(o => o.date)));
+          const eventIds = occs.flatMap(o => [o.fromEvId, o.toEvId]);
+          const eid = addEvid({
+            type: 'domino',
+            fromKey: fromId,
+            toKey: toId,
+            fromName: fName,
+            toName: tName,
+            dates,
+            eventIds,
+            occurrences: occs
+          });
+          return { evidenceId: eid, fromName: fName, toName: tName, count: occs.length, dates, finding: `[${eid}] 累計 ${occs.length} 次「${fName}」打黑後 12h 內「${tName}」跟著打黑（發生日：${dates.join(', ')}）` };
+        });
+
+      const dayVsNightGaps = [];
+      DIMENSIONS.forEach(d => {
+        const dEvs = evs14.filter(e => e.dim === d.id);
+        const dayNet = Number(dEvs.reduce((s, e) => s + (e.polarity === 'white' ? e.amp : -e.amp), 0).toFixed(1));
+        const dayBlacks = dEvs.filter(e => e.polarity === 'black').length;
+        const polyVal = currentRadarValues[d.id] || 0;
+        const dates = Array.from(new Set(dEvs.map(e => toDateStr(e.ts))));
+
+        if (dayBlacks === 0 && polyVal <= -1.5) {
+          const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates });
+          dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 近14天白天對「${d.name}」打黑 0 次，多邊形卻拉低到 ${polyVal}` });
+        } else if (dayNet <= -2.5 && polyVal >= 0) {
+          const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates, eventIds: dEvs.map(e => e.id) });
+          dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 白天「${d.name}」累積淨消耗 ${dayNet}，多邊形卻停在 ${polyVal >= 0 ? '+' : ''}${polyVal}` });
+        }
+      });
+
+      const withSc = [], withoutSc = [], withDates = new Set(), withoutDates = new Set();
+      let curr = 0, lastD = null, troughTs = null, usedSc = false;
+      evs.forEach(e => {
+        const ds = toDateStr(e.ts);
+        if (lastD && ds !== lastD) {
+          curr *= 0.5;
+          if (troughTs !== null && curr >= -0.3) {
+            const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
+            if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
+            else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
+            troughTs = null; usedSc = false;
+          }
+        }
+        curr += e.polarity === 'white' ? e.amp : -e.amp;
+        if (e.source === 'scalpel' && troughTs !== null) usedSc = true;
+        if (curr <= -1.2 && troughTs === null) { troughTs = e.ts; usedSc = false; }
+        else if (curr >= -0.3 && troughTs !== null) {
+          const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
+          if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
+          else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
+          troughTs = null; usedSc = false;
+        }
+        lastD = ds;
+      });
+      const avgArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) : null;
+      let scalpelROI = null;
+      if (withSc.length > 0 || withoutSc.length > 0) {
+        const withAvg = avgArr(withSc), withoutAvg = avgArr(withoutSc);
+        const dates = Array.from(new Set([...withDates, ...withoutDates])).slice(-3);
+        const eid = addEvid({ type: 'scalpel_roi', withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates });
+        scalpelROI = { evidenceId: eid, withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates };
+      }
+
+      const blackEvs = (targetId === 'ALL' ? evs : evs.filter(e => e.dim === targetId)).filter(e => e.polarity === 'black');
+      let timeHotspots = null;
+      if (blackEvs.length >= 3) {
+        const slots = { '早(06-12)': 0, '午(12-18)': 0, '晚(18-24)': 0, '深夜(00-06)': 0 };
+        let weekdayBlacks = 0;
+        blackEvs.forEach(e => {
+          const dt = new Date(e.ts);
+          const h = dt.getHours();
+          if (h >= 6 && h < 12) slots['早(06-12)']++;
+          else if (h >= 12 && h < 18) slots['午(12-18)']++;
+          else if (h >= 18) slots['晚(18-24)']++;
+          else slots['深夜(00-06)']++;
+          if (dt.getDay() >= 1 && dt.getDay() <= 5) weekdayBlacks++;
+        });
+        const topSlot = Object.entries(slots).sort((a, b) => b[1] - a[1])[0];
+        const eid = addEvid({ type: 'time_hotspot', slots, totalBlacks: blackEvs.length, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100) });
+        timeHotspots = { evidenceId: eid, peakSlot: `${topSlot[0]} 佔 ${Math.round((topSlot[1] / blackEvs.length) * 100)}%`, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100) };
+      }
+
+      const fakeCalmDays = recentBars
+        .filter(b => b.volume >= 4 && Math.abs(b.close - b.open) <= 0.8)
+        .map(b => {
+          const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
+          const eid = addEvid({ type: 'fake_calm', dates: [b.time], eventIds: dayEvIds, volume: b.volume, open: b.open, close: b.close });
+          return { evidenceId: eid, date: b.time, volume: b.volume, open: b.open, close: b.close };
+        });
+
+      const keySwingDays = recentBars
+        .filter(b => b.volume > 0 && (b.low <= -2.0 || b.high >= 2.0 || (b.notes && b.notes.length > 0)))
+        .slice(-4)
+        .map(b => {
+          const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
+          const eid = addEvid({ type: 'swing_day', dates: [b.time], eventIds: dayEvIds, notes: b.notes || [] });
+          return { evidenceId: eid, date: b.time, low: b.low, high: b.high, close: b.close, volume: b.volume, notes: b.notes || [] };
+        });
+
+      return {
+        summarySignals: { dominoChains, dayVsNightGaps, scalpelROI, timeHotspots, fakeCalmDays, keySwingDays },
+        evidenceCatalog
+      };
+    }
+
+    async function callGeminiWithRotation(keys, systemPrompt, userText, expectJson, maxTokens) {
+      let lastErr = '';
+      for (let attempt = 0; attempt < keys.length; attempt++) {
+        const idx = (lastUsedKeyIdx + attempt) % keys.length;
+        const key = keys[idx];
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
+        const isG34 = /gemini-[34]/i.test(geminiModel);
+
+        const makeBody = (withThinking) => JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userText }] }],
+          generationConfig: {
+            maxOutputTokens: maxTokens,
+            ...(expectJson ? { responseMimeType: 'application/json' } : {}),
+            ...(!isG34 ? { temperature: 0.3 } : {}),
+            ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
+          }
+        });
+
+        try {
+          let res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: makeBody(true)
+          });
+          let data = await res.json();
+          if (!res.ok && res.status === 400 && isG34) {
+            res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+              body: makeBody(false)
+            });
+            data = await res.json();
+          }
+
+          if (res.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+            lastUsedKeyIdx = (idx + 1) % keys.length;
+            return { ok: true, text: data.candidates[0].content.parts[0].text.trim(), usedIdx: idx };
+          } else {
+            lastErr = data.error?.message || `HTTP ${res.status}`;
+          }
+        } catch (err) {
+          lastErr = err.message || '網路請求異常';
+        }
+      }
+      return { ok: false, error: lastErr };
+    }
+
+    async function runAiAnalysis(scope) {
+      const keys = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (keys.length === 0) {
+        showToast('請先點擊右上角 ⚙ 填入至少一組 Gemini API Key');
+        document.getElementById('gsheetUrlInput').value = gsheetUrl;
+        document.getElementById('geminiKeysInput').value = geminiKeysRaw;
+        document.getElementById('geminiModelInput').value = geminiModel;
+        document.getElementById('aiModeSelect').value = aiMode;
+        document.getElementById('settingsModal').classList.add('show');
+        return;
+      }
+
+      const ctx = getAiScopeContext(scope);
+      const isRadarScope = ctx.isRadar;
+      const targetId = isRadarScope ? 'ALL' : ctx.targetId;
+      const targetName = ctx.targetName;
+      const anchorDate = ctx.anchorDate;
+      const isDeep = aiMode === 'deep';
+
+      document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 交叉照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
+      document.getElementById('aiMetaLine').textContent = `${isDeep ? '階段 1/2' : '單段分析'} · 正在核對數據與證據編號...`;
+      document.getElementById('aiOutputBox').textContent = isDeep
+        ? '【階段 1/2】正在全面交叉比對 14 日 K 線、多邊形落差、連鎖傳染與修復效率，請稍候...'
+        : '正在生成照映重點，請稍候...';
+      document.getElementById('aiTourStartBtn').style.display = 'none';
+      renderAiHistoryList(ctx);
+      document.getElementById('aiModal').classList.add('show');
+
+      const allBars = buildDailySeries(targetId, 30).filter(b => b.time <= anchorDate);
+      const recentBars = allBars.slice(-14);
+      const { summarySignals, evidenceCatalog } = computeCrossSignalsV2(anchorDate, targetId, recentBars);
+      const avgPoly = getAvgPolygonValues();
+
+      const dimSnapshot = DIMENSIONS.map(d => ({
+        key: d.id, name: d.name,
+        viewingDayScore: currentRadarValues[d.id] || 0,
+        historyAvg: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
+      }));
+
+      const relevantScalpels = scalpels
+        .filter(s => toDateStr(s.ts) <= anchorDate)
+        .slice(0, 4)
+        .map(s => ({ date: toDateStr(s.ts), dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤', timeLoc: s.timeLoc, fact: s.fact }));
+
+      const payloadData = {
+        scope: isRadarScope ? 'radar' : 'kline',
+        viewingDate: anchorDate,
+        targetName,
+        summarySignals,
+        evidenceCatalogSummary: Object.values(evidenceCatalog).map(e => ({ id: e.id, type: e.type, dates: e.dates || [] })),
+        loggedDaysSummary: recentBars.filter(b => b.volume > 0).map(b => ({
+          date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7,
+          ...(b.notes && b.notes.length > 0 ? { eventNotes: b.notes } : {})
+        })),
+        eightDimensions_minus5_to_plus5: dimSnapshot,
+        recentScalpels: relevantScalpels
+      };
+
+      const focusRule = isRadarScope
+        ? `每個 highlight 的 focusType 設為 "radar_axis"，focusKey 必須是八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]。`
+        : `每個 highlight 可自由選用 focusType="kline_trend"（focusKey="tvChartBox"）、"kline_date"（focusKey="YYYY-MM-DD"）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
+
+      const tStart = performance.now();
+      let finalInputForJson = JSON.stringify(payloadData);
+      let usedIdx = 0;
+
+      if (isDeep) {
+        const stage1System = `你是「焫塔爐」第一階段交叉核查員。請仔細檢查使用者的真實數據與 summarySignals，不要急著美化文字，先做紮實的結構核查：
+1. 逐條檢視 summarySignals 與 evidenceCatalog 裡的 E1, E2... 證據編號，哪些現象真正具有「反直覺的自我覺察價值」？哪些只是顯而易見的表面數字（直接剔除）？
+2. 核對時間線：絕對不可把未紀錄日子當成休克，不可把未發生的未來事件倒果為因；確認每一個發現具體對應哪幾個 E# 編號與哪些確切 YYYY-MM-DD 日期。
+3. 看看八維多邊形、K 線、以及 recentScalpels（「?」事實解剖）之間還有沒有交叉盲點沒被提到。
+請用條列式繁體中文輸出完整的「核查筆記草稿」（保留所有相關的 E# 編號與確切日期）。`;
+
+        const s1Res = await callGeminiWithRotation(keys, stage1System, `請對以下數據進行完整第一階段交叉核查：\n${JSON.stringify(payloadData)}`, false, 1800);
+        if (!s1Res.ok) {
+          document.getElementById('aiMetaLine').textContent = `階段 1 失敗（全部 ${keys.length} 組 Key）`;
+          document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s1Res.error}`;
+          return;
+        }
+        usedIdx = s1Res.usedIdx;
+        document.getElementById('aiMetaLine').textContent = `階段 2/2 · 正在核實證據編號並淬鍊白話導覽...`;
+        document.getElementById('aiOutputBox').textContent = `【階段 1/2 核查完成，正在進行階段 2/2 校對與證據定標...】\n\n${s1Res.text.slice(0, 220)}...`;
+        finalInputForJson = `【原始數據與可用證據編號】\n${JSON.stringify(payloadData)}\n\n【第一階段核查草稿】\n${s1Res.text}`;
+      }
+
+      const stage2System = `你是「焫塔爐」最終定稿官。請根據核查資料，產出極度白話、有洞見、且「可回頭查證」的 JSON 導覽卡。
+
+【嚴格規則】
+1. 禁止複述顯性數字（不要只寫「我爸 -3.0 明顯內凹」），必須揭示反差、傳染鏈、假性平盤、時段熱區或「?」解剖效果。
+2. 禁止說教、心理安慰、治療建議或艱澀財經詞。
+3. 【證據掛鉤】：每個 highlight 的 "evidenceIds" 請填入對應的真實證據編號陣列（如 ["E1"]，只准填寫資料裡確實存在的編號）；"focusDates" 填入相關的真實日期陣列（如 ["2026-12-15","2026-12-18"]），系統會在浮動視窗裡直接畫出這些日子的單日折線供使用者查證。
+4. 【數量不固定（1 至 5 個，寧缺勿濫）】：有幾個真洞察就寫幾個 highlights。
+5. ${focusRule}
+
+【只回傳純 JSON】
+{
+  "headline": "一句直擊盲點的總結（24字內）",
+  "highlights": [
+    {
+      "focusType": "${isRadarScope ? 'radar_axis' : 'kline_trend / kline_date / kline_stat'}",
+      "focusKey": "精準key",
+      "evidenceIds": ["E1"],
+      "focusDates": ["YYYY-MM-DD"],
+      "label": "短標題（10字內）",
+      "meaning": "大白話點破現象背後的盲點與可查證處（40~70字）"
+    }
+  ],
+  "question": "一個直白犀利的留白提問（30字內）"
+}`;
+
+      const s2Res = await callGeminiWithRotation(keys, stage2System, finalInputForJson, true, 1800);
+      const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
+
+      if (!s2Res.ok) {
+        document.getElementById('aiMetaLine').textContent = `生成失敗（全部 ${keys.length} 組 Key）`;
+        document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s2Res.error}`;
+        return;
+      }
+
+      usedIdx = s2Res.usedIdx;
+      let parsedResult;
+      try {
+        const fenceHead = new RegExp('^\\x60{3}json\\s*', 'i');
+        const fenceTail = new RegExp('\\x60{3}$');
+        const cleaned = s2Res.text.replace(fenceHead, '').replace(fenceTail, '').trim();
+        parsedResult = JSON.parse(cleaned);
+      } catch {
+        parsedResult = {
+          headline: '交叉照映',
+          highlights: [{ focusType: isRadarScope ? 'radar_axis' : 'kline_trend', focusKey: isRadarScope ? 'self' : 'tvChartBox', evidenceIds: [], focusDates: [], label: '交叉重點', meaning: s2Res.text }],
+          question: ''
+        };
+      }
+
+      const validDatesSet = new Set(allBars.map(b => b.time));
+      if (Array.isArray(parsedResult.highlights)) {
+        parsedResult.highlights = parsedResult.highlights.map(h => ({
+          ...h,
+          evidenceIds: Array.isArray(h.evidenceIds) ? h.evidenceIds.filter(id => Boolean(evidenceCatalog[id])) : [],
+          focusDates: Array.isArray(h.focusDates) ? h.focusDates.filter(d => validDatesSet.has(d)) : []
+        }));
+      }
+      parsedResult.evidenceCatalog = evidenceCatalog;
+
+      const logItem = {
+        id: `ai_${Date.now()}`,
+        ts: Date.now(),
+        scope: isRadarScope ? 'radar' : 'detail',
+        targetId: ctx.targetId,
+        target: targetName,
+        targetDate: anchorDate,
+        headline: parsedResult.headline || '',
+        result: parsedResult
+      };
+      aiLogs.unshift(logItem);
+      if (aiLogs.length > 60) aiLogs = aiLogs.slice(0, 60);
+      saveAll();
+      syncPushToSheet('ailog', logItem);
+
+      document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel} · ${isDeep ? '雙段' : '單段'} ${elapsedSec}秒) · ☁ 已存雲端`;
+      renderAiModalResult(logItem);
+      renderAiHistoryList(ctx);
     }
 
     // =========================================================
