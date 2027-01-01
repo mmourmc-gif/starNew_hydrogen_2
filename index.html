@@ -1507,6 +1507,10 @@
       line-height: 1.45;
     }
     .ai-hist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       padding: 9px 11px;
       border-radius: 10px;
       background: #09090b;
@@ -1515,6 +1519,17 @@
       cursor: pointer;
     }
     .ai-hist-item:active { background: rgba(255, 255, 255, 0.06); }
+    .ai-hist-del {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(230, 57, 70, 0.38);
+      background: rgba(230, 57, 70, 0.10);
+      color: #ff8a93;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     .tour-nav-row {
       display: flex;
       align-items: center;
@@ -1954,8 +1969,8 @@
       <div class="ai-output-box" id="aiOutputBox">分析生成中，請稍候...</div>
       <button class="primary-cta" style="margin-top:10px; display:none;" id="aiTourStartBtn">▶ 在圖上逐一圈出導覽</button>
       <div id="aiHistoryWrap" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:none;">
-        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">☁ 已存雲端之照映紀錄</div>
-        <div id="aiHistoryList" style="max-height:140px; overflow-y:auto;"></div>
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;" id="aiHistoryHeaderLabel">☁ 已存雲端之照映紀錄</div>
+        <div id="aiHistoryList" style="max-height:150px; overflow-y:auto;"></div>
       </div>
     </div>
   </div>
@@ -4258,8 +4273,47 @@
       document.getElementById('glossaryBackdrop').classList.remove('show');
     }
 
+    function getAiScopeContext(scope) {
+      const isRadar = scope === 'radar';
+      const targetId = isRadar ? 'RADAR' : currentDetailTarget;
+      const targetName = isRadar
+        ? '八維受力多邊形'
+        : (targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId));
+      const anchorDate = isRadar ? (selectedRadarDate || toDateStr(Date.now())) : toDateStr(Date.now());
+      return { isRadar, scope, targetId, targetName, anchorDate };
+    }
+
+    function getMatchingAiLogs(ctx) {
+      return aiLogs.filter(l => {
+        if (l.scope !== ctx.scope) return false;
+        if (ctx.isRadar) return true;
+        if (l.targetId) return l.targetId === ctx.targetId;
+        return l.target === ctx.targetName || (ctx.targetId === 'ALL' && l.target === '個人總大盤');
+      });
+    }
+
+    function syncChartToTourState() {
+      if (!activeTourState) return;
+      if (activeTourState.scope === 'radar') {
+        const dStr = normalizeDateStr(activeTourState.targetDate);
+        if (dStr && dStr !== selectedRadarDate) {
+          selectedRadarDate = dStr;
+          loadRadarValuesForDate(selectedRadarDate);
+          renderRadarSvg();
+        }
+      } else if (activeTourState.targetId && activeTourState.targetId !== 'RADAR') {
+        if (currentDetailTarget !== activeTourState.targetId) {
+          currentDetailTarget = activeTourState.targetId;
+          pinnedDetailDate = null;
+          renderDetailSwitcher();
+          renderDetailChartAndStats();
+        }
+      }
+    }
+
     function showAiTourStep(idx) {
       if (!activeTourState || !activeTourState.result?.highlights?.length) return;
+      syncChartToTourState();
       const list = activeTourState.result.highlights;
       const clampedIdx = Math.max(0, Math.min(list.length - 1, idx));
       activeTourState.idx = clampedIdx;
@@ -4267,45 +4321,54 @@
       const isLast = clampedIdx === list.length - 1;
       const targetEl = resolveAiHighlightTarget(hl, activeTourState.scope);
 
-      document.getElementById('glTitle').textContent = `✦ ${clampedIdx + 1}/${list.length} · ${hl.label}`;
+      const stepPrefix = list.length > 1 ? `${clampedIdx + 1}/${list.length} · ` : '';
+      document.getElementById('glTitle').textContent = `✦ ${stepPrefix}${hl.label}`;
+      const navHtml = list.length === 1
+        ? `<div class="tour-nav-row" style="justify-content:flex-end;"><button class="subtle-chip-btn" id="tourCloseBtn" style="background:rgba(255,255,255,0.14); color:#fff;">完成 ✓</button></div>`
+        : `<div class="tour-nav-row">
+            <button class="subtle-chip-btn" id="tourPrevBtn" ${clampedIdx === 0 ? 'disabled style="opacity:0.35;"' : ''}>← 上一處</button>
+            <button class="subtle-chip-btn" id="tourCloseBtn">結束導覽</button>
+            <button class="subtle-chip-btn" id="tourNextBtn" style="background:rgba(255,255,255,0.14); color:#fff;">${isLast ? '完成 ✓' : '下一處 →'}</button>
+          </div>`;
+
       document.getElementById('glBody').innerHTML = `
         <div class="gl-sec" style="margin-bottom:${isLast && activeTourState.result.question ? '10px' : '0'};">
           <div class="gl-sec-text">${escapeHtml(hl.meaning)}</div>
         </div>
         ${isLast && activeTourState.result.question ? `<div class="ai-question-box">💬 ${escapeHtml(activeTourState.result.question)}</div>` : ''}
-        <div class="tour-nav-row">
-          <button class="subtle-chip-btn" id="tourPrevBtn" ${clampedIdx === 0 ? 'disabled style="opacity:0.35;"' : ''}>← 上一處</button>
-          <button class="subtle-chip-btn" id="tourCloseBtn">結束導覽</button>
-          <button class="subtle-chip-btn" id="tourNextBtn" style="background:rgba(255,255,255,0.14); color:#fff;">${isLast ? '完成 ✓' : '下一處 →'}</button>
-        </div>
+        ${navHtml}
       `;
 
       document.getElementById('glossaryBackdrop').classList.add('show');
       requestAnimationFrame(() => positionGlossaryFloating(targetEl));
 
-      document.getElementById('tourPrevBtn').addEventListener('click', () => showAiTourStep(clampedIdx - 1));
+      const prevBtn = document.getElementById('tourPrevBtn');
+      if (prevBtn) prevBtn.addEventListener('click', () => showAiTourStep(clampedIdx - 1));
       document.getElementById('tourCloseBtn').addEventListener('click', closeTourOverlay);
-      document.getElementById('tourNextBtn').addEventListener('click', () => {
+      const nextBtn = document.getElementById('tourNextBtn');
+      if (nextBtn) nextBtn.addEventListener('click', () => {
         if (isLast) closeTourOverlay();
         else showAiTourStep(clampedIdx + 1);
       });
     }
 
     function openAiHistoryModal(scope) {
-      const isRadarScope = scope === 'radar';
-      const targetId = isRadarScope ? 'ALL' : currentDetailTarget;
-      const targetName = targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId);
+      const ctx = getAiScopeContext(scope);
+      const matchedLogs = getMatchingAiLogs(ctx);
+      document.getElementById('aiModalTitle').textContent = `📜 ${ctx.targetName} · 照映紀錄`;
+      renderAiHistoryList(ctx);
 
-      document.getElementById('aiModalTitle').textContent = '📜 歷史 AI 照映紀錄';
-      renderAiHistoryList();
+      const preferred = (ctx.isRadar
+        ? matchedLogs.find(l => normalizeDateStr(l.targetDate) === ctx.anchorDate)
+        : null) || matchedLogs[0];
 
-      const preferred = aiLogs.find(l => l.scope === scope && (isRadarScope || l.target === targetName)) || aiLogs[0];
       if (preferred) {
-        document.getElementById('aiMetaLine').textContent = `雲端紀錄 · ${toDateStr(preferred.ts)} ${toTimeStr(preferred.ts)} · ${preferred.target}`;
+        const dBadge = preferred.targetDate ? ` · 基準日 ${preferred.targetDate.slice(5)}` : '';
+        document.getElementById('aiMetaLine').textContent = `☁ ${preferred.target}${dBadge} · 生成於 ${toDateStr(preferred.ts).slice(5)} ${toTimeStr(preferred.ts)}`;
         renderAiModalResult(preferred);
       } else {
-        document.getElementById('aiMetaLine').textContent = '目前尚無歷史紀錄';
-        document.getElementById('aiOutputBox').textContent = '尚未做過 AI 照映，請點擊「✦ AI 照映」產生第一份分析（會自動存入雲端）。';
+        document.getElementById('aiMetaLine').textContent = `${ctx.targetName} 尚無照映紀錄`;
+        document.getElementById('aiOutputBox').textContent = `這張【${ctx.targetName}】圖表尚未做過 AI 照映。\n請點擊「✦ AI 照映」產生專屬紀錄（將自動定標並存入雲端）。`;
         document.getElementById('aiTourStartBtn').style.display = 'none';
       }
       document.getElementById('aiModal').classList.add('show');
@@ -4333,9 +4396,15 @@
         ${res.question ? `<div class="ai-question-box">💬 ${escapeHtml(res.question)}</div>` : ''}
       `;
 
-      activeTourState = { scope: logItem.scope, result: res, idx: 0 };
+      activeTourState = {
+        scope: logItem.scope,
+        targetId: logItem.targetId || (logItem.scope === 'radar' ? 'RADAR' : currentDetailTarget),
+        targetDate: normalizeDateStr(logItem.targetDate),
+        result: res,
+        idx: 0
+      };
       tourBtn.style.display = res.highlights.length > 0 ? 'block' : 'none';
-      tourBtn.textContent = `▶ 在圖上逐一圈出導覽（共 ${res.highlights.length} 處）`;
+      tourBtn.textContent = `▶ 在對應圖上圈出導覽（共 ${res.highlights.length} 處）`;
 
       box.querySelectorAll('[data-tour-idx]').forEach(card => {
         card.addEventListener('click', () => {
@@ -4345,28 +4414,64 @@
       });
     }
 
-    function renderAiHistoryList() {
+    function renderAiHistoryList(ctx) {
       const wrap = document.getElementById('aiHistoryWrap');
       const listEl = document.getElementById('aiHistoryList');
-      if (aiLogs.length === 0) {
+      const headerLabel = document.getElementById('aiHistoryHeaderLabel');
+      const matched = ctx ? getMatchingAiLogs(ctx) : aiLogs;
+
+      if (matched.length === 0) {
         wrap.style.display = 'none';
         return;
       }
       wrap.style.display = 'block';
-      listEl.innerHTML = aiLogs.slice(0, 10).map(item => `
-        <div class="ai-hist-item" data-ailog-id="${item.id}">
-          <div style="font-size:10.5px; color:var(--text-muted);">${toDateStr(item.ts).slice(5)} ${toTimeStr(item.ts)} · ${escapeHtml(item.target)} (${item.targetDate ? item.targetDate.slice(5) : ''})</div>
-          <div style="font-size:12.5px; font-weight:600; color:var(--text); margin-top:2px;">${escapeHtml(item.headline || '')}</div>
-        </div>
-      `).join('');
+      headerLabel.textContent = ctx ? `☁【${ctx.targetName}】專屬歷史紀錄（${matched.length} 則）` : '☁ 雲端照映紀錄';
+
+      listEl.innerHTML = matched.slice(0, 20).map(item => {
+        const dStr = normalizeDateStr(item.targetDate);
+        const isSameDay = ctx && ctx.isRadar && dStr === ctx.anchorDate;
+        return `
+          <div class="ai-hist-item" data-ailog-id="${item.id}" style="${isSameDay ? 'border-color:rgba(212,163,115,0.55);' : ''}">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:10.5px; color:var(--text-muted);">
+                ${dStr ? `<strong style="color:var(--accent-gold);">基準日 ${dStr.slice(5)}</strong> · ` : ''}生成於 ${toDateStr(item.ts).slice(5)} ${toTimeStr(item.ts)}
+              </div>
+              <div style="font-size:12.5px; font-weight:600; color:var(--text); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.headline || '')}</div>
+            </div>
+            <button class="ai-hist-del" data-del-ailog="${item.id}" title="刪除這筆紀錄">✕</button>
+          </div>
+        `;
+      }).join('');
 
       listEl.querySelectorAll('[data-ailog-id]').forEach(el => {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (e) => {
+          if (e.target.dataset.delAilog) return;
           const found = aiLogs.find(l => l.id === el.dataset.ailogId);
           if (found) {
-            document.getElementById('aiMetaLine').textContent = `雲端紀錄回放 · ${toDateStr(found.ts)} ${toTimeStr(found.ts)} · ${found.target}`;
+            const dBadge = found.targetDate ? ` · 基準日 ${normalizeDateStr(found.targetDate).slice(5)}` : '';
+            document.getElementById('aiMetaLine').textContent = `☁ ${found.target}${dBadge} · 生成於 ${toDateStr(found.ts).slice(5)} ${toTimeStr(found.ts)}`;
             renderAiModalResult(found);
           }
+        });
+      });
+
+      listEl.querySelectorAll('[data-del-ailog]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const delId = btn.dataset.delAilog;
+          aiLogs = aiLogs.filter(l => l.id !== delId);
+          saveAll();
+          syncAllToSheet(true);
+          renderAiHistoryList(ctx);
+          const nextLogs = ctx ? getMatchingAiLogs(ctx) : aiLogs;
+          if (nextLogs.length > 0) {
+            renderAiModalResult(nextLogs[0]);
+          } else {
+            document.getElementById('aiMetaLine').textContent = '紀錄已清空';
+            document.getElementById('aiOutputBox').textContent = '目前此圖表已無歷史照映紀錄。';
+            document.getElementById('aiTourStartBtn').style.display = 'none';
+          }
+          showToast('已刪除該筆歷史照映');
         });
       });
     }
@@ -4502,16 +4607,17 @@
         return;
       }
 
-      const isRadarScope = scope === 'radar';
-      const targetId = isRadarScope ? 'ALL' : currentDetailTarget;
-      const targetName = targetId === 'ALL' ? '個人總大盤' : (DIMENSIONS.find(d => d.id === targetId)?.name || targetId);
-      const anchorDate = isRadarScope ? (selectedRadarDate || toDateStr(Date.now())) : toDateStr(Date.now());
+      const ctx = getAiScopeContext(scope);
+      const isRadarScope = ctx.isRadar;
+      const targetId = isRadarScope ? 'ALL' : ctx.targetId;
+      const targetName = ctx.targetName;
+      const anchorDate = ctx.anchorDate;
 
       document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 交叉照映 (${anchorDate.slice(5)})` : `✦ AI 交叉照映：${targetName}`;
       document.getElementById('aiMetaLine').textContent = `模型：${geminiModel} · 正在交叉掃描盲點...`;
       document.getElementById('aiOutputBox').textContent = '正在比對跨日傳染鏈與晝夜落差，請稍候...';
       document.getElementById('aiTourStartBtn').style.display = 'none';
-      renderAiHistoryList();
+      renderAiHistoryList(ctx);
       document.getElementById('aiModal').classList.add('show');
 
       const allBars = buildDailySeries(targetId, 30).filter(b => b.time <= anchorDate);
@@ -4540,16 +4646,17 @@
 
       const focusRule = isRadarScope
         ? `因為目前是「八維多邊形圖」，每個 highlight 的 focusType 請設為 "radar_axis"，focusKey 必須為八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]。`
-        : `因為目前是「看盤圖」，請包含 1 個 focusType="kline_trend"（focusKey 填 "tvChartBox"），以及 1~2 個 focusType="kline_date"（focusKey 填 "YYYY-MM-DD"）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
+        : `因為目前是「看盤圖」，每個 highlight 可依需要自由選用 focusType="kline_trend"（focusKey 填 "tvChartBox"）、"kline_date"（focusKey 填 "YYYY-MM-DD"）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
 
       const systemPrompt = `你是一個極度銳利的「個人行為交叉照映分析員」。程式已經幫你從使用者的真實紀錄中算出 crossSignals（交叉盲點）。
 
-【嚴格禁止廢話與幻覺】
+【嚴格禁止廢話、湊數與幻覺】
 1. 嚴禁複述圖表上肉眼一眼就看得到的數字（不要只寫「我爸是 -3.0 明顯內凹，代表跟爸爸有摩擦」這種沒用的話！）。
 2. 你必須優先挑出 crossSignals 裡「使用者自己沒察覺的反差、沉默角落、12小時傳染鏈、假性平盤、時段熱區、或 ? 解剖刀前後修復時間對比」，用最直白犀利的短句點出盲點。
 3. 未出現在 loggedDaysSummary 的日子代表「當天單純沒記錄」，嚴禁腦補成休克或斷電。
 4. 遵守四不毀（沒有說教、沒有心理安慰、沒有治療建議、沒有浮誇財經術語）。
-5. ${focusRule}
+5. 【步驟數量不固定（1 至 5 個皆可，寧缺勿濫！）】：真正發現幾個高價值盲點就給幾個 highlights（如果這張圖只有 1 個尖銳洞察，就只給 1 個；有 4 個才給 4 個，嚴禁為了湊數硬拆成 3 個步驟）。
+6. ${focusRule}
 
 【只回傳純 JSON】
 {
@@ -4632,19 +4739,20 @@
           id: `ai_${Date.now()}`,
           ts: Date.now(),
           scope: isRadarScope ? 'radar' : 'detail',
+          targetId: ctx.targetId,
           target: targetName,
           targetDate: anchorDate,
           headline: parsedResult.headline || '',
           result: parsedResult
         };
         aiLogs.unshift(logItem);
-        if (aiLogs.length > 40) aiLogs = aiLogs.slice(0, 40);
+        if (aiLogs.length > 60) aiLogs = aiLogs.slice(0, 60);
         saveAll();
         syncPushToSheet('ailog', logItem);
 
         document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel} · ${elapsedSec}秒) · ☁ 已存雲端`;
         renderAiModalResult(logItem);
-        renderAiHistoryList();
+        renderAiHistoryList(ctx);
       } else {
         document.getElementById('aiMetaLine').textContent = `全部 ${keys.length} 組 Key 嘗試均未成功`;
         document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${lastErr}\n\n請至設定 ⚙ 檢查 API Key 或模型名稱。`;
