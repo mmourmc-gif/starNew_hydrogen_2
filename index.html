@@ -1225,7 +1225,7 @@
       cursor: pointer;
     }
 
-    /* 隨行小字典祕書：原處透視圈選＋動態導線懸浮附註 */
+    /* 隨行小字典祕書：原底零遮罩透視＋防遮擋動態導線懸浮附註 */
     .glossary-backdrop {
       position: fixed;
       inset: 0;
@@ -1235,14 +1235,14 @@
     }
     .glossary-backdrop.show { display: block; }
     .glossary-backdrop.centered {
-      background: rgba(0, 0, 0, 0.48);
+      background: transparent;
     }
 
     .coach-spotlight-ring {
       position: fixed;
       border-radius: 10px;
-      border: 1.5px solid rgba(255, 255, 255, 0.86);
-      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56), 0 0 18px rgba(255, 255, 255, 0.22);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 14px rgba(230, 57, 70, 0.52), inset 0 0 8px rgba(255, 255, 255, 0.16);
       pointer-events: none;
       z-index: 96;
       display: none;
@@ -1261,16 +1261,16 @@
 
     .glossary-card {
       position: fixed;
-      width: min(344px, calc(100vw - 24px));
-      max-height: 64dvh;
+      width: min(326px, calc(100vw - 24px));
+      max-height: 48dvh;
       overflow-y: auto;
-      background: rgba(18, 18, 22, 0.88);
+      background: rgba(16, 16, 20, 0.94);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 18px;
-      padding: 14px 16px;
-      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 16px;
+      padding: 11px 13px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
       z-index: 98;
       animation: qPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -1278,13 +1278,13 @@
       left: 50% !important;
       top: 50% !important;
       transform: translate(-50%, -50%) !important;
-      max-height: 76dvh;
+      max-height: 74dvh;
     }
-    .gl-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .gl-title { font-size: 17px; font-weight: 700; color: #ffffff; }
-    .gl-sec { margin-bottom: 11px; }
-    .gl-sec-label { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent-gold); margin-bottom: 3px; }
-    .gl-sec-text { font-size: 13px; line-height: 1.55; color: #e4e4e7; }
+    .gl-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .gl-title { font-size: 14.5px; font-weight: 700; color: #ffffff; line-height: 1.3; }
+    .gl-sec { margin-bottom: 8px; }
+    .gl-sec-label { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent-gold); margin-bottom: 2px; }
+    .gl-sec-text { font-size: 12px; line-height: 1.48; color: #e4e4e7; }
 
     .profile-item-row {
       display: flex;
@@ -4189,6 +4189,9 @@
       const svg = document.getElementById('coachLeaderSvg');
       const card = document.getElementById('glossaryCard');
 
+      card.style.maxHeight = '';
+      card.style.width = '';
+
       if (!targetEl || !targetEl.getBoundingClientRect) {
         backdrop.classList.add('centered');
         ring.style.display = 'none';
@@ -4198,7 +4201,7 @@
         return;
       }
 
-      const rect = targetEl.getBoundingClientRect();
+      let rect = targetEl.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) {
         backdrop.classList.add('centered');
         ring.style.display = 'none';
@@ -4206,11 +4209,33 @@
         return;
       }
 
-      backdrop.classList.remove('centered');
+      // 判定不可遮擋的保護圖表區（避免卡片蓋住所屬整張圖）
+      const radarParent = targetEl.closest ? targetEl.closest('#radarSvg') : null;
+      const chartParent = targetEl.closest ? targetEl.closest('#tvChartBox') : null;
+      const protectedEl = radarParent || chartParent || targetEl;
+      let pRect = protectedEl.getBoundingClientRect();
+
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      // 1. 原處高精度圈選框（保留原位置透視不遮蔽）
+      // 若手機上下剩餘空間過窄，自動微幅捲動捲軸讓出安全可視區
+      if (vw < 780) {
+        const spAbove = pRect.top - 12;
+        const spBelow = vh - pRect.bottom - 12;
+        if (Math.max(spAbove, spBelow) < 190) {
+          const pane = document.querySelector('.view-pane.active');
+          if (pane) {
+            if (spBelow >= spAbove) pane.scrollTop += Math.max(0, pRect.top - 24);
+            else pane.scrollTop -= Math.max(0, (vh - 24) - pRect.bottom);
+            rect = targetEl.getBoundingClientRect();
+            pRect = protectedEl.getBoundingClientRect();
+          }
+        }
+      }
+
+      backdrop.classList.remove('centered');
+
+      // 1. 原處圈選框（精準標註小焦點，無暗色遮罩）
       const padX = 6, padY = 4;
       const rLeft = Math.max(4, rect.left - padX);
       const rTop = Math.max(4, rect.top - padY);
@@ -4223,41 +4248,82 @@
       ring.style.width = `${rW}px`;
       ring.style.height = `${rH}px`;
 
-      // 2. 計算不擋住目標的懸浮卡片座標
-      card.style.left = '14px';
-      card.style.top = '14px';
-      const cardW = card.offsetWidth;
-      const cardH = card.offsetHeight;
+      // 2. 防遮擋定位：寬螢幕優先擺放於圖表左右側，手機嚴格鎖在保護區外並動態限制高度
+      const gap = 16;
+      const spaceRight = vw - pRect.right - gap - 12;
+      const spaceLeft = pRect.left - gap - 12;
+      const spaceBelow = vh - pRect.bottom - gap - 12;
+      const spaceAbove = pRect.top - gap - 12;
 
-      const spaceBelow = vh - (rTop + rH) - 14;
-      const spaceAbove = rTop - 14;
-      const placeBelow = spaceBelow >= cardH + 26 || spaceBelow >= spaceAbove;
-
-      let cardTop;
-      if (placeBelow) {
-        cardTop = Math.min(vh - cardH - 14, rTop + rH + 28);
+      let placement = 'below';
+      if (vw >= 780 && (spaceRight >= 250 || spaceLeft >= 250)) {
+        placement = spaceRight >= spaceLeft ? 'right' : 'left';
       } else {
-        cardTop = Math.max(14, rTop - cardH - 28);
+        placement = spaceBelow >= spaceAbove ? 'below' : 'above';
       }
-      const targetCx = rLeft + rW / 2;
-      const cardLeft = Math.max(14, Math.min(vw - cardW - 14, targetCx - cardW / 2));
+
+      let cardLeft = 12, cardTop = 12;
+      if (placement === 'right') {
+        const w = Math.min(320, spaceRight);
+        card.style.width = `${w}px`;
+        card.style.maxHeight = `${vh - 28}px`;
+        cardLeft = pRect.right + gap;
+        const cH = card.offsetHeight;
+        cardTop = Math.max(14, Math.min(vh - cH - 14, (rTop + rH / 2) - cH / 2));
+      } else if (placement === 'left') {
+        const w = Math.min(320, spaceLeft);
+        card.style.width = `${w}px`;
+        card.style.maxHeight = `${vh - 28}px`;
+        const cW = card.offsetWidth;
+        const cH = card.offsetHeight;
+        cardLeft = Math.max(12, pRect.left - gap - cW);
+        cardTop = Math.max(14, Math.min(vh - cH - 14, (rTop + rH / 2) - cH / 2));
+      } else if (placement === 'below') {
+        const availH = Math.max(115, spaceBelow);
+        card.style.maxHeight = `${availH}px`;
+        const cW = card.offsetWidth;
+        cardLeft = Math.max(12, Math.min(vw - cW - 12, (rLeft + rW / 2) - cW / 2));
+        cardTop = Math.min(vh - 12 - Math.min(card.offsetHeight, availH), pRect.bottom + gap);
+      } else {
+        const availH = Math.max(115, spaceAbove);
+        card.style.maxHeight = `${availH}px`;
+        const cW = card.offsetWidth;
+        const cH = Math.min(card.offsetHeight, availH);
+        cardLeft = Math.max(12, Math.min(vw - cW - 12, (rLeft + rW / 2) - cW / 2));
+        cardTop = Math.max(12, pRect.top - gap - cH);
+      }
 
       card.style.left = `${cardLeft}px`;
       card.style.top = `${cardTop}px`;
 
-      // 3. 繪製動態 SVG 弧形導線連接圈選目標與卡片
+      const cardW = card.offsetWidth;
+      const cardH = card.offsetHeight;
+      const targetCx = rLeft + rW / 2;
+      const targetCy = rTop + rH / 2;
+
+      // 3. 繪製動態弧形導線（支援上下與左右四向）
       svg.style.display = 'block';
       svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
 
-      const sx = Math.max(rLeft + 10, Math.min(rLeft + rW - 10, targetCx));
-      const sy = placeBelow ? (rTop + rH) : rTop;
-      const ex = Math.max(cardLeft + 20, Math.min(cardLeft + cardW - 20, targetCx));
-      const ey = placeBelow ? cardTop : (cardTop + cardH);
-      const midY = (sy + ey) / 2;
-      const dStr = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${sx.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      let sx, sy, ex, ey, dStr;
+      if (placement === 'right' || placement === 'left') {
+        sx = placement === 'right' ? (rLeft + rW) : rLeft;
+        sy = targetCy;
+        ex = placement === 'right' ? cardLeft : (cardLeft + cardW);
+        ey = Math.max(cardTop + 18, Math.min(cardTop + cardH - 18, targetCy));
+        const midX = (sx + ex) / 2;
+        dStr = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${midX.toFixed(1)} ${sy.toFixed(1)}, ${midX.toFixed(1)} ${ey.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      } else {
+        sx = Math.max(rLeft + 8, Math.min(rLeft + rW - 8, targetCx));
+        sy = placement === 'below' ? (rTop + rH) : rTop;
+        ex = Math.max(cardLeft + 18, Math.min(cardLeft + cardW - 18, targetCx));
+        ey = placement === 'below' ? cardTop : (cardTop + cardH);
+        const midY = (sy + ey) / 2;
+        dStr = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${sx.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${midY.toFixed(1)}, ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      }
 
       svg.innerHTML = `
-        <path id="coachLeaderPath" d="${dStr}" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="1.5" stroke-linecap="round" />
+        <path id="coachLeaderPath" d="${dStr}" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.5" stroke-linecap="round" />
         <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.5" fill="#e63946" stroke="#ffffff" stroke-width="1.2" />
         <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="2.8" fill="#ffffff" />
       `;
@@ -4266,7 +4332,7 @@
       pathEl.style.strokeDasharray = len;
       pathEl.style.strokeDashoffset = len;
       pathEl.getBoundingClientRect();
-      pathEl.style.transition = 'stroke-dashoffset 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+      pathEl.style.transition = 'stroke-dashoffset 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
       pathEl.style.strokeDashoffset = '0';
     }
 
@@ -4978,375 +5044,6 @@
         document.getElementById('aiMetaLine').textContent = `全部 ${keys.length} 組 Key 嘗試均未成功`;
         document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${lastErr}\n\n請至設定 ⚙ 檢查 API Key 或模型名稱。`;
       }
-    }
-
-    function computeCrossSignalsV2(anchorDate, targetId, recentBars) {
-      const anchorEndTs = new Date(anchorDate + 'T23:59:59').getTime();
-      const evs = events
-        .filter(e => e.ts <= anchorEndTs && e.source !== 'polygon')
-        .sort((a, b) => a.ts - b.ts);
-      const recent14Ts = anchorEndTs - 14 * 86400000;
-      const evs14 = evs.filter(e => e.ts >= recent14Ts);
-
-      const evidenceCatalog = {};
-      let eSeq = 1;
-      const addEvid = (obj) => {
-        const id = `E${eSeq++}`;
-        evidenceCatalog[id] = { id, ...obj };
-        return id;
-      };
-
-      const pairMap = {};
-      for (let i = 0; i < evs.length; i++) {
-        const a = evs[i];
-        if (a.polarity !== 'black' || !a.dim) continue;
-        for (let j = i + 1; j < evs.length; j++) {
-          const b = evs[j];
-          const gapHr = (b.ts - a.ts) / 3600000;
-          if (gapHr > 12) break;
-          if (b.polarity === 'black' && b.dim && b.dim !== a.dim) {
-            const key = `${a.dim}->${b.dim}`;
-            if (!pairMap[key]) pairMap[key] = [];
-            if (!pairMap[key].some(o => o.fromEvId === a.id)) {
-              pairMap[key].push({
-                date: toDateStr(a.ts),
-                fromEvId: a.id,
-                toEvId: b.id,
-                fromTime: toTimeStr(a.ts),
-                toTime: toTimeStr(b.ts),
-                fromAmp: a.amp,
-                toAmp: b.amp,
-                gapHours: Number(gapHr.toFixed(1))
-              });
-            }
-          }
-        }
-      }
-      const dominoChains = Object.entries(pairMap)
-        .filter(([, occs]) => occs.length >= 2)
-        .sort((a, b) => b[1].length - a[1].length)
-        .slice(0, 3)
-        .map(([k, occs]) => {
-          const [fromId, toId] = k.split('->');
-          const fName = DIMENSIONS.find(d => d.id === fromId)?.name || fromId;
-          const tName = DIMENSIONS.find(d => d.id === toId)?.name || toId;
-          const dates = Array.from(new Set(occs.map(o => o.date)));
-          const eventIds = occs.flatMap(o => [o.fromEvId, o.toEvId]);
-          const eid = addEvid({
-            type: 'domino',
-            fromKey: fromId,
-            toKey: toId,
-            fromName: fName,
-            toName: tName,
-            dates,
-            eventIds,
-            occurrences: occs
-          });
-          return { evidenceId: eid, fromName: fName, toName: tName, count: occs.length, dates, finding: `[${eid}] 累計 ${occs.length} 次「${fName}」打黑後 12h 內「${tName}」跟著打黑（發生日：${dates.join(', ')}）` };
-        });
-
-      const dayVsNightGaps = [];
-      DIMENSIONS.forEach(d => {
-        const dEvs = evs14.filter(e => e.dim === d.id);
-        const dayNet = Number(dEvs.reduce((s, e) => s + (e.polarity === 'white' ? e.amp : -e.amp), 0).toFixed(1));
-        const dayBlacks = dEvs.filter(e => e.polarity === 'black').length;
-        const polyVal = currentRadarValues[d.id] || 0;
-        const dates = Array.from(new Set(dEvs.map(e => toDateStr(e.ts))));
-
-        if (dayBlacks === 0 && polyVal <= -1.5) {
-          const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates });
-          dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 近14天白天對「${d.name}」打黑 0 次，多邊形卻拉低到 ${polyVal}` });
-        } else if (dayNet <= -2.5 && polyVal >= 0) {
-          const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates, eventIds: dEvs.map(e => e.id) });
-          dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 白天「${d.name}」累積淨消耗 ${dayNet}，多邊形卻停在 ${polyVal >= 0 ? '+' : ''}${polyVal}` });
-        }
-      });
-
-      const withSc = [], withoutSc = [], withDates = new Set(), withoutDates = new Set();
-      let curr = 0, lastD = null, troughTs = null, usedSc = false;
-      evs.forEach(e => {
-        const ds = toDateStr(e.ts);
-        if (lastD && ds !== lastD) {
-          curr *= 0.5;
-          if (troughTs !== null && curr >= -0.3) {
-            const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
-            if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
-            else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
-            troughTs = null; usedSc = false;
-          }
-        }
-        curr += e.polarity === 'white' ? e.amp : -e.amp;
-        if (e.source === 'scalpel' && troughTs !== null) usedSc = true;
-        if (curr <= -1.2 && troughTs === null) { troughTs = e.ts; usedSc = false; }
-        else if (curr >= -0.3 && troughTs !== null) {
-          const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
-          if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
-          else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
-          troughTs = null; usedSc = false;
-        }
-        lastD = ds;
-      });
-      const avgArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) : null;
-      let scalpelROI = null;
-      if (withSc.length > 0 || withoutSc.length > 0) {
-        const withAvg = avgArr(withSc), withoutAvg = avgArr(withoutSc);
-        const dates = Array.from(new Set([...withDates, ...withoutDates])).slice(-3);
-        const eid = addEvid({ type: 'scalpel_roi', withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates });
-        scalpelROI = { evidenceId: eid, withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates };
-      }
-
-      const blackEvs = (targetId === 'ALL' ? evs : evs.filter(e => e.dim === targetId)).filter(e => e.polarity === 'black');
-      let timeHotspots = null;
-      if (blackEvs.length >= 3) {
-        const slots = { '早(06-12)': 0, '午(12-18)': 0, '晚(18-24)': 0, '深夜(00-06)': 0 };
-        let weekdayBlacks = 0;
-        blackEvs.forEach(e => {
-          const dt = new Date(e.ts);
-          const h = dt.getHours();
-          if (h >= 6 && h < 12) slots['早(06-12)']++;
-          else if (h >= 12 && h < 18) slots['午(12-18)']++;
-          else if (h >= 18) slots['晚(18-24)']++;
-          else slots['深夜(00-06)']++;
-          if (dt.getDay() >= 1 && dt.getDay() <= 5) weekdayBlacks++;
-        });
-        const topSlot = Object.entries(slots).sort((a, b) => b[1] - a[1])[0];
-        const eid = addEvid({ type: 'time_hotspot', slots, totalBlacks: blackEvs.length, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100) });
-        timeHotspots = { evidenceId: eid, peakSlot: `${topSlot[0]} 佔 ${Math.round((topSlot[1] / blackEvs.length) * 100)}%`, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100) };
-      }
-
-      const fakeCalmDays = recentBars
-        .filter(b => b.volume >= 4 && Math.abs(b.close - b.open) <= 0.8)
-        .map(b => {
-          const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
-          const eid = addEvid({ type: 'fake_calm', dates: [b.time], eventIds: dayEvIds, volume: b.volume, open: b.open, close: b.close });
-          return { evidenceId: eid, date: b.time, volume: b.volume, open: b.open, close: b.close };
-        });
-
-      const keySwingDays = recentBars
-        .filter(b => b.volume > 0 && (b.low <= -2.0 || b.high >= 2.0 || (b.notes && b.notes.length > 0)))
-        .slice(-4)
-        .map(b => {
-          const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
-          const eid = addEvid({ type: 'swing_day', dates: [b.time], eventIds: dayEvIds, notes: b.notes || [] });
-          return { evidenceId: eid, date: b.time, low: b.low, high: b.high, close: b.close, volume: b.volume, notes: b.notes || [] };
-        });
-
-      return {
-        summarySignals: { dominoChains, dayVsNightGaps, scalpelROI, timeHotspots, fakeCalmDays, keySwingDays },
-        evidenceCatalog
-      };
-    }
-
-    async function callGeminiWithRotation(keys, systemPrompt, userText, expectJson, maxTokens) {
-      let lastErr = '';
-      for (let attempt = 0; attempt < keys.length; attempt++) {
-        const idx = (lastUsedKeyIdx + attempt) % keys.length;
-        const key = keys[idx];
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
-        const isG34 = /gemini-[34]/i.test(geminiModel);
-
-        const makeBody = (withThinking) => JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userText }] }],
-          generationConfig: {
-            maxOutputTokens: maxTokens,
-            ...(expectJson ? { responseMimeType: 'application/json' } : {}),
-            ...(!isG34 ? { temperature: 0.3 } : {}),
-            ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
-          }
-        });
-
-        try {
-          let res = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-            body: makeBody(true)
-          });
-          let data = await res.json();
-          if (!res.ok && res.status === 400 && isG34) {
-            res = await fetch(endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-              body: makeBody(false)
-            });
-            data = await res.json();
-          }
-
-          if (res.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-            lastUsedKeyIdx = (idx + 1) % keys.length;
-            return { ok: true, text: data.candidates[0].content.parts[0].text.trim(), usedIdx: idx };
-          } else {
-            lastErr = data.error?.message || `HTTP ${res.status}`;
-          }
-        } catch (err) {
-          lastErr = err.message || '網路請求異常';
-        }
-      }
-      return { ok: false, error: lastErr };
-    }
-
-    async function runAiAnalysis(scope) {
-      const keys = geminiKeysRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      if (keys.length === 0) {
-        showToast('請先點擊右上角 ⚙ 填入至少一組 Gemini API Key');
-        document.getElementById('gsheetUrlInput').value = gsheetUrl;
-        document.getElementById('geminiKeysInput').value = geminiKeysRaw;
-        document.getElementById('geminiModelInput').value = geminiModel;
-        document.getElementById('aiModeSelect').value = aiMode;
-        document.getElementById('settingsModal').classList.add('show');
-        return;
-      }
-
-      const ctx = getAiScopeContext(scope);
-      const isRadarScope = ctx.isRadar;
-      const targetId = isRadarScope ? 'ALL' : ctx.targetId;
-      const targetName = ctx.targetName;
-      const anchorDate = ctx.anchorDate;
-      const isDeep = aiMode === 'deep';
-
-      document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 交叉照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
-      document.getElementById('aiMetaLine').textContent = `${isDeep ? '階段 1/2' : '單段分析'} · 正在核對數據與證據編號...`;
-      document.getElementById('aiOutputBox').textContent = isDeep
-        ? '【階段 1/2】正在全面交叉比對 14 日 K 線、多邊形落差、連鎖傳染與修復效率，請稍候...'
-        : '正在生成照映重點，請稍候...';
-      document.getElementById('aiTourStartBtn').style.display = 'none';
-      renderAiHistoryList(ctx);
-      document.getElementById('aiModal').classList.add('show');
-
-      const allBars = buildDailySeries(targetId, 30).filter(b => b.time <= anchorDate);
-      const recentBars = allBars.slice(-14);
-      const { summarySignals, evidenceCatalog } = computeCrossSignalsV2(anchorDate, targetId, recentBars);
-      const avgPoly = getAvgPolygonValues();
-
-      const dimSnapshot = DIMENSIONS.map(d => ({
-        key: d.id, name: d.name,
-        viewingDayScore: currentRadarValues[d.id] || 0,
-        historyAvg: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
-      }));
-
-      const relevantScalpels = scalpels
-        .filter(s => toDateStr(s.ts) <= anchorDate)
-        .slice(0, 4)
-        .map(s => ({ date: toDateStr(s.ts), dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤', timeLoc: s.timeLoc, fact: s.fact }));
-
-      const payloadData = {
-        scope: isRadarScope ? 'radar' : 'kline',
-        viewingDate: anchorDate,
-        targetName,
-        summarySignals,
-        evidenceCatalogSummary: Object.values(evidenceCatalog).map(e => ({ id: e.id, type: e.type, dates: e.dates || [] })),
-        loggedDaysSummary: recentBars.filter(b => b.volume > 0).map(b => ({
-          date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7,
-          ...(b.notes && b.notes.length > 0 ? { eventNotes: b.notes } : {})
-        })),
-        eightDimensions_minus5_to_plus5: dimSnapshot,
-        recentScalpels: relevantScalpels
-      };
-
-      const focusRule = isRadarScope
-        ? `每個 highlight 的 focusType 設為 "radar_axis"，focusKey 必須是八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]。`
-        : `每個 highlight 可自由選用 focusType="kline_trend"（focusKey="tvChartBox"）、"kline_date"（focusKey="YYYY-MM-DD"）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
-
-      const tStart = performance.now();
-      let finalInputForJson = JSON.stringify(payloadData);
-      let usedIdx = 0;
-
-      if (isDeep) {
-        const stage1System = `你是「焫塔爐」第一階段交叉核查員。請仔細檢查使用者的真實數據與 summarySignals，不要急著美化文字，先做紮實的結構核查：
-1. 逐條檢視 summarySignals 與 evidenceCatalog 裡的 E1, E2... 證據編號，哪些現象真正具有「反直覺的自我覺察價值」？哪些只是顯而易見的表面數字（直接剔除）？
-2. 核對時間線：絕對不可把未紀錄日子當成休克，不可把未發生的未來事件倒果為因；確認每一個發現具體對應哪幾個 E# 編號與哪些確切 YYYY-MM-DD 日期。
-3. 看看八維多邊形、K 線、以及 recentScalpels（「?」事實解剖）之間還有沒有交叉盲點沒被提到。
-請用條列式繁體中文輸出完整的「核查筆記草稿」（保留所有相關的 E# 編號與確切日期）。`;
-
-        const s1Res = await callGeminiWithRotation(keys, stage1System, `請對以下數據進行完整第一階段交叉核查：\n${JSON.stringify(payloadData)}`, false, 1800);
-        if (!s1Res.ok) {
-          document.getElementById('aiMetaLine').textContent = `階段 1 失敗（全部 ${keys.length} 組 Key）`;
-          document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s1Res.error}`;
-          return;
-        }
-        usedIdx = s1Res.usedIdx;
-        document.getElementById('aiMetaLine').textContent = `階段 2/2 · 正在核實證據編號並淬鍊白話導覽...`;
-        document.getElementById('aiOutputBox').textContent = `【階段 1/2 核查完成，正在進行階段 2/2 校對與證據定標...】\n\n${s1Res.text.slice(0, 220)}...`;
-        finalInputForJson = `【原始數據與可用證據編號】\n${JSON.stringify(payloadData)}\n\n【第一階段核查草稿】\n${s1Res.text}`;
-      }
-
-      const stage2System = `你是「焫塔爐」最終定稿官。請根據核查資料，產出極度白話、有洞見、且「可回頭查證」的 JSON 導覽卡。
-
-【嚴格規則】
-1. 禁止複述顯性數字（不要只寫「我爸 -3.0 明顯內凹」），必須揭示反差、傳染鏈、假性平盤、時段熱區或「?」解剖效果。
-2. 禁止說教、心理安慰、治療建議或艱澀財經詞。
-3. 【證據掛鉤】：每個 highlight 的 "evidenceIds" 請填入對應的真實證據編號陣列（如 ["E1"]，只准填寫資料裡確實存在的編號）；"focusDates" 填入相關的真實日期陣列（如 ["2026-12-15","2026-12-18"]），系統會在浮動視窗裡直接畫出這些日子的單日折線供使用者查證。
-4. 【數量不固定（1 至 5 個，寧缺勿濫）】：有幾個真洞察就寫幾個 highlights。
-5. ${focusRule}
-
-【只回傳純 JSON】
-{
-  "headline": "一句直擊盲點的總結（24字內）",
-  "highlights": [
-    {
-      "focusType": "${isRadarScope ? 'radar_axis' : 'kline_trend / kline_date / kline_stat'}",
-      "focusKey": "精準key",
-      "evidenceIds": ["E1"],
-      "focusDates": ["YYYY-MM-DD"],
-      "label": "短標題（10字內）",
-      "meaning": "大白話點破現象背後的盲點與可查證處（40~70字）"
-    }
-  ],
-  "question": "一個直白犀利的留白提問（30字內）"
-}`;
-
-      const s2Res = await callGeminiWithRotation(keys, stage2System, finalInputForJson, true, 1800);
-      const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
-
-      if (!s2Res.ok) {
-        document.getElementById('aiMetaLine').textContent = `生成失敗（全部 ${keys.length} 組 Key）`;
-        document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s2Res.error}`;
-        return;
-      }
-
-      usedIdx = s2Res.usedIdx;
-      let parsedResult;
-      try {
-        const fenceHead = new RegExp('^\\x60{3}json\\s*', 'i');
-        const fenceTail = new RegExp('\\x60{3}$');
-        const cleaned = s2Res.text.replace(fenceHead, '').replace(fenceTail, '').trim();
-        parsedResult = JSON.parse(cleaned);
-      } catch {
-        parsedResult = {
-          headline: '交叉照映',
-          highlights: [{ focusType: isRadarScope ? 'radar_axis' : 'kline_trend', focusKey: isRadarScope ? 'self' : 'tvChartBox', evidenceIds: [], focusDates: [], label: '交叉重點', meaning: s2Res.text }],
-          question: ''
-        };
-      }
-
-      const validDatesSet = new Set(allBars.map(b => b.time));
-      if (Array.isArray(parsedResult.highlights)) {
-        parsedResult.highlights = parsedResult.highlights.map(h => ({
-          ...h,
-          evidenceIds: Array.isArray(h.evidenceIds) ? h.evidenceIds.filter(id => Boolean(evidenceCatalog[id])) : [],
-          focusDates: Array.isArray(h.focusDates) ? h.focusDates.filter(d => validDatesSet.has(d)) : []
-        }));
-      }
-      parsedResult.evidenceCatalog = evidenceCatalog;
-
-      const logItem = {
-        id: `ai_${Date.now()}`,
-        ts: Date.now(),
-        scope: isRadarScope ? 'radar' : 'detail',
-        targetId: ctx.targetId,
-        target: targetName,
-        targetDate: anchorDate,
-        headline: parsedResult.headline || '',
-        result: parsedResult
-      };
-      aiLogs.unshift(logItem);
-      if (aiLogs.length > 60) aiLogs = aiLogs.slice(0, 60);
-      saveAll();
-      syncPushToSheet('ailog', logItem);
-
-      document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel} · ${isDeep ? '雙段' : '單段'} ${elapsedSec}秒) · ☁ 已存雲端`;
-      renderAiModalResult(logItem);
-      renderAiHistoryList(ctx);
     }
 
     // =========================================================
