@@ -1649,6 +1649,45 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+
+    .primary-cta:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .ai-live-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: rgba(212, 163, 115, 0.10);
+      border: 1px solid rgba(212, 163, 115, 0.35);
+      color: var(--accent-gold);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ai-live-status.error {
+      background: rgba(230, 57, 70, 0.12);
+      border-color: rgba(230, 57, 70, 0.45);
+      color: #ff8a93;
+    }
+    .ai-spinner-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      flex-shrink: 0;
+      animation: aiPulse 1s infinite ease-in-out;
+    }
+    .ai-live-status.error .ai-spinner-dot {
+      background: var(--accent-red);
+      animation: none;
+    }
+    @keyframes aiPulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
   </style>
 </head>
 <body>
@@ -2092,6 +2131,10 @@
         <button class="primary-cta" style="margin-top:10px; padding:10px; font-size:13.5px;" id="aiRunStartBtn">✦ 依勾選範圍開始照映</button>
       </div>
       <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;" id="aiMetaLine">正在整理數據...</div>
+      <div class="ai-live-status" id="aiLiveStatus" style="display:none;">
+        <span class="ai-spinner-dot"></span>
+        <span id="aiLiveStatusText">連線中...</span>
+      </div>
       <div class="ai-output-box" id="aiOutputBox">分析生成中，請稍候...</div>
       <button class="primary-cta" style="margin-top:10px; display:none;" id="aiTourStartBtn">▶ 進入對應面板並圈出導覽</button>
       <div id="aiHistoryWrap" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:none;">
@@ -5094,57 +5137,78 @@
       };
     }
 
-    async function callGeminiWithRotation(keys, systemPrompt, userText, expectJson, maxTokens) {
+    async function callGeminiWithRotation(keys, systemPrompt, userText, expectJson, maxTokens, onStatus) {
       let lastErr = '';
-      for (let attempt = 0; attempt < keys.length; attempt++) {
-        const idx = (lastUsedKeyIdx + attempt) % keys.length;
-        const key = keys[idx];
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
-        const isG34 = /gemini-[34]/i.test(geminiModel);
+      let had503 = false;
 
-        const makeBody = (withThinking) => JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userText }] }],
-          generationConfig: {
-            maxOutputTokens: maxTokens,
-            ...(expectJson ? { responseMimeType: 'application/json' } : {}),
-            ...(!isG34 ? { temperature: 0.3 } : {}),
-            ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
-          }
-        });
+      const tryWithModel = async (modelId) => {
+        for (let attempt = 0; attempt < keys.length; attempt++) {
+          const idx = (lastUsedKeyIdx + attempt) % keys.length;
+          const key = keys[idx];
+          if (onStatus) onStatus(`正以 ${modelId} 連線中（嘗試 Key #${idx + 1}/${keys.length}）...`);
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+          const isG34 = /gemini-[34]/i.test(modelId);
 
-        try {
-          let res = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-            body: makeBody(true)
+          const makeBody = (withThinking) => JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userText }] }],
+            generationConfig: {
+              maxOutputTokens: maxTokens,
+              ...(expectJson ? { responseMimeType: 'application/json' } : {}),
+              ...(!isG34 ? { temperature: 0.3 } : {}),
+              ...(withThinking && isG34 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {})
+            }
           });
-          let data = await res.json();
-          if (!res.ok && res.status === 400 && isG34) {
-            res = await fetch(endpoint, {
+
+          try {
+            let res = await fetch(endpoint, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-              body: makeBody(false)
+              body: makeBody(true)
             });
-            data = await res.json();
-          }
+            let data = await res.json();
+            if (!res.ok && res.status === 400 && isG34) {
+              res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+                body: makeBody(false)
+              });
+              data = await res.json();
+            }
 
-          if (res.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
-            lastUsedKeyIdx = (idx + 1) % keys.length;
-            return { ok: true, text: data.candidates[0].content.parts[0].text.trim(), usedIdx: idx };
-          } else {
-            lastErr = data.error?.message || `HTTP ${res.status}`;
+            if (res.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+              lastUsedKeyIdx = (idx + 1) % keys.length;
+              return { ok: true, text: data.candidates[0].content.parts[0].text.trim(), usedIdx: idx, usedModel: modelId };
+            } else {
+              lastErr = data.error?.message || `HTTP ${res.status}`;
+              if (res.status === 503 || res.status === 429) {
+                if (res.status === 503) had503 = true;
+                if (onStatus) onStatus(`Key #${idx + 1} 回應 ${res.status}（伺服器忙碌），準備切換重試...`);
+                await new Promise(r => setTimeout(r, 500));
+              }
+            }
+          } catch (err) {
+            lastErr = err.message || '網路請求異常';
           }
-        } catch (err) {
-          lastErr = err.message || '網路請求異常';
         }
+        return null;
+      };
+
+      const primary = await tryWithModel(geminiModel);
+      if (primary) return primary;
+
+      if (had503 && geminiModel !== 'gemini-3.5-flash-lite') {
+        if (onStatus) onStatus(`${geminiModel} 暫時 503 壅塞，自動切換極速備援 gemini-3.5-flash-lite...`);
+        const fallback = await tryWithModel('gemini-3.5-flash-lite');
+        if (fallback) return fallback;
       }
+
       return { ok: false, error: lastErr };
     }
 
     async function runAiAnalysis(scope, sources = aiSelectedSources) {
       if (isAiRunning) {
-        showToast('AI 照映仍在分析中，請稍候...');
+        showToast('AI 照映仍在運轉中，請稍候...');
         return;
       }
       if (!sources.bw && !sources.radar && !sources.scalpel) {
@@ -5164,6 +5228,20 @@
       }
 
       isAiRunning = true;
+      const runBtn = document.getElementById('aiRunStartBtn');
+      const liveBar = document.getElementById('aiLiveStatus');
+      const liveText = document.getElementById('aiLiveStatusText');
+      const tStart = performance.now();
+      let currentStageLabel = '準備中';
+      let currentDetailMsg = '打包盤面數據...';
+      let elapsedTimer = null;
+
+      const updateLiveBanner = () => {
+        const sec = ((performance.now() - tStart) / 1000).toFixed(1);
+        liveText.textContent = `[${currentStageLabel} · ${sec}s] ${currentDetailMsg}`;
+        if (runBtn) runBtn.textContent = `◌ 運轉中（${currentStageLabel} · ${sec}s）...`;
+      };
+
       try {
         const ctx = getAiScopeContext(scope);
         const isRadarScope = ctx.isRadar;
@@ -5177,10 +5255,17 @@
           sources.scalpel ? '?解剖' : null
         ].filter(Boolean).join('+');
 
+        if (runBtn) runBtn.disabled = true;
+        liveBar.classList.remove('error');
+        liveBar.style.display = 'flex';
+        currentStageLabel = isDeep ? '階段 1/2' : '單段分析';
+        updateLiveBanner();
+        elapsedTimer = setInterval(updateLiveBanner, 200);
+
         document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
-        document.getElementById('aiMetaLine').textContent = `${isDeep ? '階段 1/2' : '單段分析'}（${srcLabels}）· 掃描全期數據中...`;
+        document.getElementById('aiMetaLine').textContent = `${isDeep ? '雙段深度核實' : '單段直出'}（${srcLabels}）· 正在運算`;
         document.getElementById('aiOutputBox').textContent = isDeep
-          ? `【階段 1/2】正在全面掃描整個顯示週期的【${srcLabels}】數據與證據編號，請稍候...`
+          ? `【階段 1/2 進行中】正在全面掃描整個顯示週期的【${srcLabels}】數據與證據編號...`
           : '正在生成照映重點，請稍候...';
         document.getElementById('aiTourStartBtn').style.display = 'none';
         renderAiHistoryList(ctx);
@@ -5226,9 +5311,9 @@
           ? `每個 highlight 的 focusType 設為 "radar_axis"，focusKey 必須是八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]。`
           : `每個 highlight 請精準指定位置：若指出整張折線/MA7 趨勢變化，用 focusType="kline_trend"（focusKey="tvChartBox"）；若指出某一天的異常波動，務必用 focusType="kline_date"（focusKey 填該日 "YYYY-MM-DD"，導覽時系統會自動把十字準星移過去並圈出該日！）；若指出總體平均數據（如半衰期/總量/MA7），用 focusType="kline_stat"（focusKey 填 ["half_life","volume","ma7"] 之一）。`;
 
-        const tStart = performance.now();
         let finalInputForJson = JSON.stringify(payloadData);
         let usedIdx = 0;
+        let usedModel = geminiModel;
 
         if (isDeep) {
           const stage1System = `你是「焫塔爐」第一階段交叉核查員。請全面檢視使用者本次勾選的所有數據（${srcLabels}，共計 ${analysisBars.length} 天區間），不可只盯著最後一天看：
@@ -5237,14 +5322,24 @@
 3. 核對時間線與日期（YYYY-MM-DD），不准把未紀錄的日子腦補成休克或斷電。
 請輸出條列式繁體中文「核查草稿」（保留所有對應的 E# 編號與確切日期）。`;
 
-          const s1Res = await callGeminiWithRotation(keys, stage1System, `請對以下完整區間數據進行第一階段核查：\n${JSON.stringify(payloadData)}`, false, 2048);
+          const s1Res = await callGeminiWithRotation(
+            keys, stage1System,
+            `請對以下完整區間數據進行第一階段核查：\n${JSON.stringify(payloadData)}`,
+            false, 2048,
+            (msg) => { currentDetailMsg = msg; updateLiveBanner(); }
+          );
           if (!s1Res.ok) {
+            liveBar.classList.add('error');
+            liveText.textContent = `✕ 階段 1 任務失敗：${s1Res.error}`;
             document.getElementById('aiMetaLine').textContent = `階段 1 失敗（全部 ${keys.length} 組 Key）`;
-            document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s1Res.error}`;
+            document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s1Res.error}\n\n若遇 503 伺服器暫時壅塞，可至設定 ⚙ 改用「⚡ 極速 3.5-flash-lite」或稍後重試。`;
             return;
           }
           usedIdx = s1Res.usedIdx;
-          document.getElementById('aiMetaLine').textContent = `階段 2/2 · 正在核實證據編號並淬鍊白話導覽...`;
+          usedModel = s1Res.usedModel || geminiModel;
+          currentStageLabel = '階段 2/2';
+          currentDetailMsg = '核實證據編號並淬鍊白話導覽卡...';
+          updateLiveBanner();
           document.getElementById('aiOutputBox').textContent = `【階段 1/2 核查完成，正在進行階段 2/2 校對與證據定標...】\n\n${s1Res.text.slice(0, 240)}...`;
           finalInputForJson = `【原始數據與可用證據編號】\n${JSON.stringify(payloadData)}\n\n【第一階段核查草稿】\n${s1Res.text}`;
         }
@@ -5275,16 +5370,22 @@
   "question": "一個直白犀利的留白提問（30字內）"
 }`;
 
-        const s2Res = await callGeminiWithRotation(keys, stage2System, finalInputForJson, true, 2048);
+        const s2Res = await callGeminiWithRotation(
+          keys, stage2System, finalInputForJson, true, 2048,
+          (msg) => { currentDetailMsg = msg; updateLiveBanner(); }
+        );
         const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
 
         if (!s2Res.ok) {
+          liveBar.classList.add('error');
+          liveText.textContent = `✕ 分析任務失敗：${s2Res.error}`;
           document.getElementById('aiMetaLine').textContent = `生成失敗（全部 ${keys.length} 組 Key）`;
-          document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s2Res.error}`;
+          document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s2Res.error}\n\n若遇 503 伺服器暫時壅塞，可至設定 ⚙ 改用「⚡ 極速 3.5-flash-lite」或稍後重試。`;
           return;
         }
 
         usedIdx = s2Res.usedIdx;
+        usedModel = s2Res.usedModel || usedModel;
         let parsedResult;
         try {
           const fenceHead = new RegExp('^\\x60{3}json\\s*', 'i');
@@ -5330,11 +5431,17 @@
         saveAll();
         syncPushToSheet('ailog', logItem);
 
-        document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${geminiModel} · ${isDeep ? '雙段' : '單段'} ${elapsedSec}秒) · ☁ 已存雲端`;
+        liveBar.style.display = 'none';
+        document.getElementById('aiMetaLine').textContent = `Key #${usedIdx + 1} (${usedModel} · ${isDeep ? '雙段' : '單段'} ${elapsedSec}秒) · ☁ 已存雲端`;
         renderAiModalResult(logItem);
         renderAiHistoryList(ctx);
       } finally {
+        clearInterval(elapsedTimer);
         isAiRunning = false;
+        if (runBtn) {
+          runBtn.disabled = false;
+          runBtn.textContent = '✦ 依勾選範圍開始照映';
+        }
       }
     }
 
