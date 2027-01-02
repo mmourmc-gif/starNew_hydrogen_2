@@ -1608,6 +1608,47 @@
       overflow: hidden;
     }
     .ev-bar-fill { height: 100%; background: var(--accent-gold); border-radius: 3px; }
+
+    .ai-scope-panel {
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .ai-scope-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .ai-scope-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .ai-scope-chip.active {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+    .ai-hist-enter {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 163, 115, 0.45);
+      background: rgba(212, 163, 115, 0.14);
+      color: var(--accent-gold);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -2041,9 +2082,18 @@
         <span id="aiModalTitle">✦ AI 盤面照映</span>
         <button class="icon-btn" id="closeAiModalBtn">✕</button>
       </div>
-      <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;" id="aiMetaLine">正在整理數據...</div>
+      <div class="ai-scope-panel" id="aiScopePanel">
+        <div style="font-size:11px; color:var(--text-muted);">選擇這次要納入交叉分析的數據來源：</div>
+        <div class="ai-scope-chips">
+          <button type="button" class="ai-scope-chip active" data-aisrc="bw">✓ 黑白折線與K線</button>
+          <button type="button" class="ai-scope-chip active" data-aisrc="radar">✓ 八維受力面積</button>
+          <button type="button" class="ai-scope-chip active" data-aisrc="scalpel">✓ ? 事實解剖</button>
+        </div>
+        <button class="primary-cta" style="margin-top:10px; padding:10px; font-size:13.5px;" id="aiRunStartBtn">✦ 依勾選範圍開始照映</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;" id="aiMetaLine">正在整理數據...</div>
       <div class="ai-output-box" id="aiOutputBox">分析生成中，請稍候...</div>
-      <button class="primary-cta" style="margin-top:10px; display:none;" id="aiTourStartBtn">▶ 在圖上逐一圈出導覽</button>
+      <button class="primary-cta" style="margin-top:10px; display:none;" id="aiTourStartBtn">▶ 進入對應面板並圈出導覽</button>
       <div id="aiHistoryWrap" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:none;">
         <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;" id="aiHistoryHeaderLabel">☁ 已存雲端之照映紀錄</div>
         <div id="aiHistoryList" style="max-height:150px; overflow-y:auto;"></div>
@@ -4415,7 +4465,7 @@
           return document.getElementById('tvChartBox');
         }
       }
-      const statRow = document.querySelector(`#tvDetailView [data-term="${hl.focusKey}"]`);
+      const statRow = document.querySelector(`#tvDetailView .key-stats-card [data-term="${hl.focusKey}"]`);
       if (statRow) return statRow;
       return document.getElementById('tvChartBox');
     }
@@ -4445,23 +4495,43 @@
       });
     }
 
+    function restorePanelForLog(logItem) {
+      if (!logItem) return;
+      const meta = (logItem.result && logItem.result.meta) || {};
+      const scope = logItem.scope || 'detail';
+      const targetId = logItem.targetId || meta.targetId || (scope === 'radar' ? 'RADAR' : 'ALL');
+      const dStr = normalizeDateStr(logItem.targetDate);
+
+      if (scope === 'radar' || targetId === 'RADAR') {
+        if (currentTab !== 'post') switchTab('post');
+        document.querySelectorAll('.post-sub-btn').forEach(b => b.classList.toggle('active', b.dataset.posttab === 'radar'));
+        document.querySelectorAll('.post-pane').forEach(p => p.classList.toggle('active', p.id === 'post-radar'));
+        if (dStr) selectedRadarDate = dStr;
+        loadRadarValuesForDate(selectedRadarDate);
+        renderRadarSvg();
+      } else {
+        if (currentTab !== 'market') switchTab('market');
+        if (meta.chartMode && (meta.chartMode === 'area' || meta.chartMode === 'candle')) {
+          chartMode = meta.chartMode;
+        }
+        if (meta.chartRangeDays) {
+          chartRangeDays = Number(meta.chartRangeDays);
+          document.querySelectorAll('#tfPills .tf-btn').forEach(b => {
+            b.classList.toggle('active', Number(b.dataset.range) === chartRangeDays);
+          });
+        }
+        currentDetailTarget = targetId;
+        pinnedDetailDate = null;
+        document.getElementById('tvListView').classList.add('hidden');
+        document.getElementById('tvDetailView').classList.add('active');
+        renderDetailSwitcher();
+        renderDetailChartAndStats();
+      }
+    }
+
     function syncChartToTourState() {
       if (!activeTourState) return;
-      if (activeTourState.scope === 'radar') {
-        const dStr = normalizeDateStr(activeTourState.targetDate);
-        if (dStr && dStr !== selectedRadarDate) {
-          selectedRadarDate = dStr;
-          loadRadarValuesForDate(selectedRadarDate);
-          renderRadarSvg();
-        }
-      } else if (activeTourState.targetId && activeTourState.targetId !== 'RADAR') {
-        if (currentDetailTarget !== activeTourState.targetId) {
-          currentDetailTarget = activeTourState.targetId;
-          pinnedDetailDate = null;
-          renderDetailSwitcher();
-          renderDetailChartAndStats();
-        }
-      }
+      restorePanelForLog(activeTourState);
     }
 
     function renderMiniDayCardHtml(dateStr, highlightEvIds = []) {
@@ -4645,9 +4715,50 @@
       });
     }
 
+    let pendingAiScope = 'detail';
+    let aiSelectedSources = { bw: true, radar: true, scalpel: true };
+
+    function renderAiScopeChips() {
+      const labels = { bw: '黑白折線與K線', radar: '八維受力面積', scalpel: '? 事實解剖' };
+      document.querySelectorAll('.ai-scope-chip').forEach(btn => {
+        const key = btn.dataset.aisrc;
+        const on = Boolean(aiSelectedSources[key]);
+        btn.classList.toggle('active', on);
+        btn.textContent = `${on ? '✓' : '＋'} ${labels[key]}`;
+      });
+    }
+
+    function openAiAnalyzeModal(scope) {
+      pendingAiScope = scope;
+      const ctx = getAiScopeContext(scope);
+      const modeTag = ctx.isRadar ? `基準日 ${ctx.anchorDate.slice(5)}` : `${chartMode === 'candle' ? 'K線' : '折線'} · ${chartRangeDays >= 900 ? '全部' : chartRangeDays + '天'}`;
+
+      if (ctx.isRadar) aiSelectedSources = { bw: true, radar: true, scalpel: true };
+      else aiSelectedSources = { bw: true, radar: true, scalpel: true };
+      renderAiScopeChips();
+
+      document.getElementById('aiScopePanel').style.display = 'block';
+      document.getElementById('aiModalTitle').textContent = `✦ AI 照映：${ctx.targetName}（${modeTag}）`;
+      renderAiHistoryList(ctx);
+
+      const matchedLogs = getMatchingAiLogs(ctx);
+      if (matchedLogs.length > 0) {
+        const latest = matchedLogs[0];
+        document.getElementById('aiMetaLine').textContent = `最近一筆紀錄 · 生成於 ${toDateStr(latest.ts).slice(5)} ${toTimeStr(latest.ts)}`;
+        renderAiModalResult(latest);
+      } else {
+        document.getElementById('aiMetaLine').textContent = '請勾選上方想納入的來源，點擊開始分析';
+        document.getElementById('aiOutputBox').textContent = `準備分析【${ctx.targetName}】。\n你可以取消勾選「八維受力面積」或「黑白走勢」，讓 AI 只針對單一面向深度判讀。`;
+        document.getElementById('aiTourStartBtn').style.display = 'none';
+      }
+      document.getElementById('aiModal').classList.add('show');
+    }
+
     function openAiHistoryModal(scope) {
+      pendingAiScope = scope;
       const ctx = getAiScopeContext(scope);
       const matchedLogs = getMatchingAiLogs(ctx);
+      document.getElementById('aiScopePanel').style.display = 'none';
       document.getElementById('aiModalTitle').textContent = `📜 ${ctx.targetName} · 照映紀錄`;
       renderAiHistoryList(ctx);
 
@@ -4656,8 +4767,10 @@
         : null) || matchedLogs[0];
 
       if (preferred) {
+        const meta = (preferred.result && preferred.result.meta) || {};
+        const modeTag = meta.chartMode ? ` · ${meta.chartMode === 'candle' ? 'K線' : '折線'}` : '';
         const dBadge = preferred.targetDate ? ` · 基準日 ${preferred.targetDate.slice(5)}` : '';
-        document.getElementById('aiMetaLine').textContent = `☁ ${preferred.target}${dBadge} · 生成於 ${toDateStr(preferred.ts).slice(5)} ${toTimeStr(preferred.ts)}`;
+        document.getElementById('aiMetaLine').textContent = `☁ ${preferred.target}${modeTag}${dBadge} · ${toDateStr(preferred.ts).slice(5)} ${toTimeStr(preferred.ts)}`;
         renderAiModalResult(preferred);
       } else {
         document.getElementById('aiMetaLine').textContent = `${ctx.targetName} 尚無照映紀錄`;
@@ -4669,6 +4782,7 @@
 
     function renderAiModalResult(logItem) {
       const res = logItem.result || {};
+      const meta = res.meta || {};
       const box = document.getElementById('aiOutputBox');
       const tourBtn = document.getElementById('aiTourStartBtn');
 
@@ -4691,14 +4805,15 @@
 
       activeTourState = {
         scope: logItem.scope,
-        targetId: logItem.targetId || (logItem.scope === 'radar' ? 'RADAR' : currentDetailTarget),
+        targetId: logItem.targetId || meta.targetId || (logItem.scope === 'radar' ? 'RADAR' : currentDetailTarget),
         targetDate: normalizeDateStr(logItem.targetDate),
         evidenceCatalog: res.evidenceCatalog || {},
         result: res,
         idx: 0
       };
       tourBtn.style.display = res.highlights.length > 0 ? 'block' : 'none';
-      tourBtn.textContent = `▶ 在對應圖上圈出導覽（共 ${res.highlights.length} 處）`;
+      const modeName = meta.chartMode ? `（${meta.chartMode === 'candle' ? 'K線' : '折線'}）` : '';
+      tourBtn.textContent = `▶ 進入【${logItem.target}${modeName}】並逐一圈出導覽（${res.highlights.length}處）`;
 
       box.querySelectorAll('[data-tour-idx]').forEach(card => {
         card.addEventListener('click', () => {
@@ -4723,15 +4838,19 @@
 
       listEl.innerHTML = matched.slice(0, 20).map(item => {
         const dStr = normalizeDateStr(item.targetDate);
+        const meta = (item.result && item.result.meta) || {};
+        const modeTxt = item.scope === 'radar' ? '多邊形' : (meta.chartMode === 'candle' ? 'K線' : (meta.chartMode === 'area' ? '折線' : '看盤'));
         const isSameDay = ctx && ctx.isRadar && dStr === ctx.anchorDate;
         return `
           <div class="ai-hist-item" data-ailog-id="${item.id}" style="${isSameDay ? 'border-color:rgba(212,163,115,0.55);' : ''}">
             <div style="min-width:0; flex:1;">
               <div style="font-size:10.5px; color:var(--text-muted);">
-                ${dStr ? `<strong style="color:var(--accent-gold);">基準日 ${dStr.slice(5)}</strong> · ` : ''}生成於 ${toDateStr(item.ts).slice(5)} ${toTimeStr(item.ts)}
+                <strong style="color:var(--accent-gold);">${escapeHtml(item.target)} · ${modeTxt}</strong>
+                ${dStr ? ` · 基準 ${dStr.slice(5)}` : ''} · ${toDateStr(item.ts).slice(5)} ${toTimeStr(item.ts)}
               </div>
               <div style="font-size:12.5px; font-weight:600; color:var(--text); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.headline || '')}</div>
             </div>
+            <button class="ai-hist-enter" data-enter-ailog="${item.id}">進入該盤 ↗</button>
             <button class="ai-hist-del" data-del-ailog="${item.id}" title="刪除這筆紀錄">✕</button>
           </div>
         `;
@@ -4739,12 +4858,29 @@
 
       listEl.querySelectorAll('[data-ailog-id]').forEach(el => {
         el.addEventListener('click', (e) => {
-          if (e.target.dataset.delAilog) return;
+          if (e.target.dataset.delAilog || e.target.dataset.enterAilog) return;
           const found = aiLogs.find(l => l.id === el.dataset.ailogId);
           if (found) {
+            const meta = (found.result && found.result.meta) || {};
+            const modeTag = meta.chartMode ? ` · ${meta.chartMode === 'candle' ? 'K線' : '折線'}` : '';
             const dBadge = found.targetDate ? ` · 基準日 ${normalizeDateStr(found.targetDate).slice(5)}` : '';
-            document.getElementById('aiMetaLine').textContent = `☁ ${found.target}${dBadge} · 生成於 ${toDateStr(found.ts).slice(5)} ${toTimeStr(found.ts)}`;
+            document.getElementById('aiMetaLine').textContent = `☁ ${found.target}${modeTag}${dBadge} · ${toDateStr(found.ts).slice(5)} ${toTimeStr(found.ts)}`;
             renderAiModalResult(found);
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-enter-ailog]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const found = aiLogs.find(l => l.id === btn.dataset.enterAilog);
+          if (!found) return;
+          renderAiModalResult(found);
+          document.getElementById('aiModal').classList.remove('show');
+          if (found.result?.highlights?.length > 0) {
+            showAiTourStep(0);
+          } else {
+            restorePanelForLog(found);
           }
         });
       });
@@ -4772,7 +4908,7 @@
 
     let isAiRunning = false;
 
-    function computeCrossSignals(anchorDate, targetId, recentBars) {
+    function computeCrossSignals(anchorDate, targetId, analysisBars, sources = { bw: true, radar: true, scalpel: true }) {
       const anchorEndTs = new Date(anchorDate + 'T23:59:59').getTime();
       const evs = events
         .filter(e => e.ts <= anchorEndTs && e.source !== 'polygon')
@@ -4788,144 +4924,172 @@
         return id;
       };
 
-      const pairMap = {};
-      for (let i = 0; i < evs.length; i++) {
-        const a = evs[i];
-        if (a.polarity !== 'black' || !a.dim) continue;
-        for (let j = i + 1; j < evs.length; j++) {
-          const b = evs[j];
-          const gapHr = (b.ts - a.ts) / 3600000;
-          if (gapHr > 12) break;
-          if (b.polarity === 'black' && b.dim && b.dim !== a.dim) {
-            const key = `${a.dim}->${b.dim}`;
-            if (!pairMap[key]) pairMap[key] = [];
-            if (!pairMap[key].some(o => o.fromEvId === a.id)) {
-              pairMap[key].push({
-                date: toDateStr(a.ts),
-                fromEvId: a.id,
-                toEvId: b.id,
-                fromTime: toTimeStr(a.ts),
-                toTime: toTimeStr(b.ts),
-                fromAmp: a.amp,
-                toAmp: b.amp,
-                gapHours: Number(gapHr.toFixed(1))
-              });
+      let dominoChains = [];
+      let timeHotspots = null;
+      let fakeCalmDays = [];
+      let keySwingDays = [];
+      let curveSummary = null;
+
+      if (sources.bw) {
+        const pairMap = {};
+        for (let i = 0; i < evs.length; i++) {
+          const a = evs[i];
+          if (a.polarity !== 'black' || !a.dim) continue;
+          for (let j = i + 1; j < evs.length; j++) {
+            const b = evs[j];
+            const gapHr = (b.ts - a.ts) / 3600000;
+            if (gapHr > 12) break;
+            if (b.polarity === 'black' && b.dim && b.dim !== a.dim) {
+              const key = `${a.dim}->${b.dim}`;
+              if (!pairMap[key]) pairMap[key] = [];
+              if (!pairMap[key].some(o => o.fromEvId === a.id)) {
+                pairMap[key].push({
+                  date: toDateStr(a.ts),
+                  fromEvId: a.id,
+                  toEvId: b.id,
+                  fromTime: toTimeStr(a.ts),
+                  toTime: toTimeStr(b.ts),
+                  fromAmp: a.amp,
+                  toAmp: b.amp,
+                  gapHours: Number(gapHr.toFixed(1))
+                });
+              }
             }
           }
         }
-      }
-      const dominoChains = Object.entries(pairMap)
-        .filter(([, occs]) => occs.length >= 2)
-        .sort((a, b) => b[1].length - a[1].length)
-        .slice(0, 3)
-        .map(([k, occs]) => {
-          const [fromId, toId] = k.split('->');
-          const fName = DIMENSIONS.find(d => d.id === fromId)?.name || fromId;
-          const tName = DIMENSIONS.find(d => d.id === toId)?.name || toId;
-          const dates = Array.from(new Set(occs.map(o => o.date)));
-          const eventIds = occs.flatMap(o => [o.fromEvId, o.toEvId]);
-          const eid = addEvid({
-            type: 'domino',
-            fromKey: fromId,
-            toKey: toId,
-            fromName: fName,
-            toName: tName,
-            dates,
-            eventIds,
-            occurrences: occs
+        dominoChains = Object.entries(pairMap)
+          .filter(([, occs]) => occs.length >= 2)
+          .sort((a, b) => b[1].length - a[1].length)
+          .slice(0, 3)
+          .map(([k, occs]) => {
+            const [fromId, toId] = k.split('->');
+            const fName = DIMENSIONS.find(d => d.id === fromId)?.name || fromId;
+            const tName = DIMENSIONS.find(d => d.id === toId)?.name || toId;
+            const dates = Array.from(new Set(occs.map(o => o.date)));
+            const eventIds = occs.flatMap(o => [o.fromEvId, o.toEvId]);
+            const eid = addEvid({
+              type: 'domino', fromKey: fromId, toKey: toId, fromName: fName, toName: tName, dates, eventIds, occurrences: occs
+            });
+            return { evidenceId: eid, fromName: fName, toName: tName, count: occs.length, dates, finding: `[${eid}] 累計 ${occs.length} 次「${fName}」打黑後 12h 內「${tName}」跟著打黑（發生日：${dates.join(', ')}）` };
           });
-          return { evidenceId: eid, fromName: fName, toName: tName, count: occs.length, dates, finding: `[${eid}] 累計 ${occs.length} 次「${fName}」打黑後 12h 內「${tName}」跟著打黑（發生日：${dates.join(', ')}）` };
-        });
 
-      const dayVsNightGaps = [];
-      DIMENSIONS.forEach(d => {
-        const dEvs = evs14.filter(e => e.dim === d.id);
-        const dayNet = Number(dEvs.reduce((s, e) => s + (e.polarity === 'white' ? e.amp : -e.amp), 0).toFixed(1));
-        const dayBlacks = dEvs.filter(e => e.polarity === 'black').length;
-        const polyVal = currentRadarValues[d.id] || 0;
-        const dates = Array.from(new Set(dEvs.map(e => toDateStr(e.ts))));
-
-        if (dayBlacks === 0 && polyVal <= -1.5) {
-          const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates });
-          dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 近14天白天對「${d.name}」打黑 0 次，多邊形卻拉低到 ${polyVal}` });
-        } else if (dayNet <= -2.5 && polyVal >= 0) {
-          const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates, eventIds: dEvs.map(e => e.id) });
-          dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 白天「${d.name}」累積淨消耗 ${dayNet}，多邊形卻停在 ${polyVal >= 0 ? '+' : ''}${polyVal}` });
+        const blackEvs = (targetId === 'ALL' ? evs : evs.filter(e => e.dim === targetId)).filter(e => e.polarity === 'black');
+        if (blackEvs.length >= 3) {
+          const slots = { '早(06-12)': 0, '午(12-18)': 0, '晚(18-24)': 0, '深夜(00-06)': 0 };
+          let weekdayBlacks = 0;
+          blackEvs.forEach(e => {
+            const dt = new Date(e.ts);
+            const h = dt.getHours();
+            if (h >= 6 && h < 12) slots['早(06-12)']++;
+            else if (h >= 12 && h < 18) slots['午(12-18)']++;
+            else if (h >= 18) slots['晚(18-24)']++;
+            else slots['深夜(00-06)']++;
+            if (dt.getDay() >= 1 && dt.getDay() <= 5) weekdayBlacks++;
+          });
+          const topSlot = Object.entries(slots).sort((a, b) => b[1] - a[1])[0];
+          const blackDates = Array.from(new Set(blackEvs.slice(-6).map(e => toDateStr(e.ts)))).slice(-2);
+          const eid = addEvid({ type: 'time_hotspot', slots, totalBlacks: blackEvs.length, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100), dates: blackDates });
+          timeHotspots = { evidenceId: eid, peakSlot: `${topSlot[0]} 佔 ${Math.round((topSlot[1] / blackEvs.length) * 100)}%`, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100) };
         }
-      });
 
-      const withSc = [], withoutSc = [], withDates = new Set(), withoutDates = new Set();
-      let curr = 0, lastD = null, troughTs = null, usedSc = false;
-      evs.forEach(e => {
-        const ds = toDateStr(e.ts);
-        if (lastD && ds !== lastD) {
-          curr *= 0.5;
-          if (troughTs !== null && curr >= -0.3) {
+        fakeCalmDays = analysisBars
+          .filter(b => b.volume >= 4 && Math.abs(b.close - b.open) <= 0.8)
+          .map(b => {
+            const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
+            const eid = addEvid({ type: 'fake_calm', dates: [b.time], eventIds: dayEvIds, volume: b.volume, open: b.open, close: b.close });
+            return { evidenceId: eid, date: b.time, volume: b.volume, open: b.open, close: b.close };
+          });
+
+        keySwingDays = analysisBars
+          .filter(b => b.volume > 0 && (b.low <= -2.0 || b.high >= 2.0 || (b.notes && b.notes.length > 0)))
+          .slice(-6)
+          .map(b => {
+            const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
+            const eid = addEvid({ type: 'swing_day', dates: [b.time], eventIds: dayEvIds, notes: b.notes || [] });
+            return { evidenceId: eid, date: b.time, low: b.low, high: b.high, close: b.close, volume: b.volume, notes: b.notes || [] };
+          });
+
+        const logged = analysisBars.filter(b => b.volume > 0);
+        if (logged.length > 0) {
+          const belowNeg2 = logged.filter(b => b.close < -2.0).map(b => b.time);
+          const abovePos2 = logged.filter(b => b.close > 2.0).map(b => b.time);
+          const insideSafe = logged.filter(b => b.close >= -2.0 && b.close <= 2.0).length;
+          const firstHalf = logged.slice(0, Math.ceil(logged.length / 2));
+          const secondHalf = logged.slice(Math.ceil(logged.length / 2));
+          const avgClose = arr => arr.length ? Number((arr.reduce((s, x) => s + x.close, 0) / arr.length).toFixed(2)) : 0;
+          curveSummary = {
+            analyzedDaysCount: analysisBars.length,
+            loggedDaysCount: logged.length,
+            earlyAvgClose: avgClose(firstHalf),
+            lateAvgClose: avgClose(secondHalf),
+            safeBandRatioPct: Math.round((insideSafe / logged.length) * 100),
+            daysBelowMinus2: belowNeg2,
+            daysAbovePlus2: abovePos2,
+            latestMA7: analysisBars[analysisBars.length - 1].ma7
+          };
+        }
+      }
+
+      let dayVsNightGaps = [];
+      if (sources.bw && sources.radar) {
+        DIMENSIONS.forEach(d => {
+          const dEvs = evs14.filter(e => e.dim === d.id);
+          const dayNet = Number(dEvs.reduce((s, e) => s + (e.polarity === 'white' ? e.amp : -e.amp), 0).toFixed(1));
+          const dayBlacks = dEvs.filter(e => e.polarity === 'black').length;
+          const polyVal = currentRadarValues[d.id] || 0;
+          const dates = Array.from(new Set(dEvs.map(e => toDateStr(e.ts))));
+
+          if (dayBlacks === 0 && polyVal <= -1.5) {
+            const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates });
+            dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 近14天白天對「${d.name}」打黑 0 次，多邊形卻拉低到 ${polyVal}` });
+          } else if (dayNet <= -2.5 && polyVal >= 0) {
+            const eid = addEvid({ type: 'day_night_gap', dimKey: d.id, dim: d.name, dayNet, dayBlacks, polyVal, dates, eventIds: dEvs.map(e => e.id) });
+            dayVsNightGaps.push({ evidenceId: eid, dimKey: d.id, dim: d.name, finding: `[${eid}] 白天「${d.name}」累積淨消耗 ${dayNet}，多邊形卻停在 ${polyVal >= 0 ? '+' : ''}${polyVal}` });
+          }
+        });
+      }
+
+      let scalpelROI = null;
+      if (sources.scalpel && sources.bw) {
+        const withSc = [], withoutSc = [], withDates = new Set(), withoutDates = new Set();
+        let curr = 0, lastD = null, troughTs = null, usedSc = false;
+        evs.forEach(e => {
+          const ds = toDateStr(e.ts);
+          if (lastD && ds !== lastD) {
+            curr *= 0.5;
+            if (troughTs !== null && curr >= -0.3) {
+              const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
+              if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
+              else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
+              troughTs = null; usedSc = false;
+            }
+          }
+          curr += e.polarity === 'white' ? e.amp : -e.amp;
+          if (e.source === 'scalpel' && troughTs !== null) usedSc = true;
+          if (curr <= -1.2 && troughTs === null) { troughTs = e.ts; usedSc = false; }
+          else if (curr >= -0.3 && troughTs !== null) {
             const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
             if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
             else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
             troughTs = null; usedSc = false;
           }
+          lastD = ds;
+        });
+        const avgArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) : null;
+        if (withSc.length > 0 || withoutSc.length > 0) {
+          const withAvg = avgArr(withSc), withoutAvg = avgArr(withoutSc);
+          const dates = Array.from(new Set([...withDates, ...withoutDates])).slice(-3);
+          const eid = addEvid({ type: 'scalpel_roi', withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates });
+          scalpelROI = { evidenceId: eid, withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates };
         }
-        curr += e.polarity === 'white' ? e.amp : -e.amp;
-        if (e.source === 'scalpel' && troughTs !== null) usedSc = true;
-        if (curr <= -1.2 && troughTs === null) { troughTs = e.ts; usedSc = false; }
-        else if (curr >= -0.3 && troughTs !== null) {
-          const hrs = Math.max(0.3, (e.ts - troughTs) / 3600000);
-          if (usedSc) { withSc.push(hrs); withDates.add(toDateStr(troughTs)); }
-          else { withoutSc.push(hrs); withoutDates.add(toDateStr(troughTs)); }
-          troughTs = null; usedSc = false;
-        }
-        lastD = ds;
-      });
-      const avgArr = arr => arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1)) : null;
-      let scalpelROI = null;
-      if (withSc.length > 0 || withoutSc.length > 0) {
-        const withAvg = avgArr(withSc), withoutAvg = avgArr(withoutSc);
-        const dates = Array.from(new Set([...withDates, ...withoutDates])).slice(-3);
-        const eid = addEvid({ type: 'scalpel_roi', withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates });
-        scalpelROI = { evidenceId: eid, withAvg, withoutAvg, countWith: withSc.length, countWithout: withoutSc.length, dates };
       }
-
-      const blackEvs = (targetId === 'ALL' ? evs : evs.filter(e => e.dim === targetId)).filter(e => e.polarity === 'black');
-      let timeHotspots = null;
-      if (blackEvs.length >= 3) {
-        const slots = { '早(06-12)': 0, '午(12-18)': 0, '晚(18-24)': 0, '深夜(00-06)': 0 };
-        let weekdayBlacks = 0;
-        blackEvs.forEach(e => {
-          const dt = new Date(e.ts);
-          const h = dt.getHours();
-          if (h >= 6 && h < 12) slots['早(06-12)']++;
-          else if (h >= 12 && h < 18) slots['午(12-18)']++;
-          else if (h >= 18) slots['晚(18-24)']++;
-          else slots['深夜(00-06)']++;
-          if (dt.getDay() >= 1 && dt.getDay() <= 5) weekdayBlacks++;
-        });
-        const topSlot = Object.entries(slots).sort((a, b) => b[1] - a[1])[0];
-        const blackDates = Array.from(new Set(blackEvs.slice(-6).map(e => toDateStr(e.ts)))).slice(-2);
-        const eid = addEvid({ type: 'time_hotspot', slots, totalBlacks: blackEvs.length, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100), dates: blackDates });
-        timeHotspots = { evidenceId: eid, peakSlot: `${topSlot[0]} 佔 ${Math.round((topSlot[1] / blackEvs.length) * 100)}%`, weekdaySharePct: Math.round((weekdayBlacks / blackEvs.length) * 100) };
-      }
-
-      const fakeCalmDays = recentBars
-        .filter(b => b.volume >= 4 && Math.abs(b.close - b.open) <= 0.8)
-        .map(b => {
-          const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
-          const eid = addEvid({ type: 'fake_calm', dates: [b.time], eventIds: dayEvIds, volume: b.volume, open: b.open, close: b.close });
-          return { evidenceId: eid, date: b.time, volume: b.volume, open: b.open, close: b.close };
-        });
-
-      const keySwingDays = recentBars
-        .filter(b => b.volume > 0 && (b.low <= -2.0 || b.high >= 2.0 || (b.notes && b.notes.length > 0)))
-        .slice(-4)
-        .map(b => {
-          const dayEvIds = b.intradayPoints.slice(1).map(p => p.ev?.id).filter(Boolean);
-          const eid = addEvid({ type: 'swing_day', dates: [b.time], eventIds: dayEvIds, notes: b.notes || [] });
-          return { evidenceId: eid, date: b.time, low: b.low, high: b.high, close: b.close, volume: b.volume, notes: b.notes || [] };
-        });
 
       return {
-        summarySignals: { dominoChains, dayVsNightGaps, scalpelROI, timeHotspots, fakeCalmDays, keySwingDays },
+        summarySignals: {
+          ...(sources.bw ? { curveSummary, dominoChains, timeHotspots, fakeCalmDays, keySwingDays } : {}),
+          ...(sources.bw && sources.radar ? { dayVsNightGaps } : {}),
+          ...(sources.bw && sources.scalpel ? { scalpelROI } : {})
+        },
         evidenceCatalog
       };
     }
@@ -4978,9 +5142,13 @@
       return { ok: false, error: lastErr };
     }
 
-    async function runAiAnalysis(scope) {
+    async function runAiAnalysis(scope, sources = aiSelectedSources) {
       if (isAiRunning) {
         showToast('AI 照映仍在分析中，請稍候...');
+        return;
+      }
+      if (!sources.bw && !sources.radar && !sources.scalpel) {
+        showToast('請至少勾選一項分析數據來源');
         return;
       }
 
@@ -5003,62 +5171,73 @@
         const targetName = ctx.targetName;
         const anchorDate = ctx.anchorDate;
         const isDeep = aiMode === 'deep';
+        const srcLabels = [
+          sources.bw ? '黑白折線K線' : null,
+          sources.radar ? '八維面積' : null,
+          sources.scalpel ? '?解剖' : null
+        ].filter(Boolean).join('+');
 
-        document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 交叉照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
-        document.getElementById('aiMetaLine').textContent = `${isDeep ? '階段 1/2' : '單段分析'} · 正在核對數據與證據編號...`;
+        document.getElementById('aiModalTitle').textContent = isRadarScope ? `✦ AI 照映 (${anchorDate.slice(5)})` : `✦ AI 照映：${targetName}`;
+        document.getElementById('aiMetaLine').textContent = `${isDeep ? '階段 1/2' : '單段分析'}（${srcLabels}）· 掃描全期數據中...`;
         document.getElementById('aiOutputBox').textContent = isDeep
-          ? '【階段 1/2】正在全面交叉比對 14 日 K 線、多邊形落差、連鎖傳染與修復效率，請稍候...'
+          ? `【階段 1/2】正在全面掃描整個顯示週期的【${srcLabels}】數據與證據編號，請稍候...`
           : '正在生成照映重點，請稍候...';
         document.getElementById('aiTourStartBtn').style.display = 'none';
         renderAiHistoryList(ctx);
         document.getElementById('aiModal').classList.add('show');
 
-        const allBars = buildDailySeries(targetId, 30).filter(b => b.time <= anchorDate);
-        const recentBars = allBars.slice(-14);
-        const { summarySignals, evidenceCatalog } = computeCrossSignals(anchorDate, targetId, recentBars);
+        const allBars = buildDailySeries(targetId, Math.max(30, chartRangeDays)).filter(b => b.time <= anchorDate);
+        const spanDays = isRadarScope ? 30 : (chartRangeDays >= 900 ? allBars.length : Math.max(14, chartRangeDays));
+        const analysisBars = allBars.slice(-spanDays);
+        const { summarySignals, evidenceCatalog } = computeCrossSignals(anchorDate, targetId, analysisBars, sources);
         const avgPoly = getAvgPolygonValues();
-
-        const dimSnapshot = DIMENSIONS.map(d => ({
-          key: d.id, name: d.name,
-          viewingDayScore: currentRadarValues[d.id] || 0,
-          historyAvg: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
-        }));
-
-        const relevantScalpels = scalpels
-          .filter(s => toDateStr(s.ts) <= anchorDate)
-          .slice(0, 4)
-          .map(s => ({ date: toDateStr(s.ts), dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤', timeLoc: s.timeLoc, fact: s.fact }));
 
         const payloadData = {
           scope: isRadarScope ? 'radar' : 'kline',
+          activeChartMode: isRadarScope ? 'radar' : chartMode,
+          analyzedRangeDays: analysisBars.length,
           viewingDate: anchorDate,
           targetName,
+          includedSources: sources,
           summarySignals,
           evidenceCatalogSummary: Object.values(evidenceCatalog).map(e => ({ id: e.id, type: e.type, dates: e.dates || [] })),
-          loggedDaysSummary: recentBars.filter(b => b.volume > 0).map(b => ({
-            date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7,
-            ...(b.notes && b.notes.length > 0 ? { eventNotes: b.notes } : {})
-          })),
-          eightDimensions_minus5_to_plus5: dimSnapshot,
-          recentScalpels: relevantScalpels
+          ...(sources.bw ? {
+            loggedDaysSummary: analysisBars.filter(b => b.volume > 0).map(b => ({
+              date: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, ma7: b.ma7,
+              ...(b.notes && b.notes.length > 0 ? { eventNotes: b.notes } : {})
+            }))
+          } : {}),
+          ...(sources.radar ? {
+            eightDimensions_minus5_to_plus5: DIMENSIONS.map(d => ({
+              key: d.id, name: d.name,
+              viewingDayScore: currentRadarValues[d.id] || 0,
+              historyAvg: avgPoly ? Number(avgPoly[d.id].toFixed(2)) : null
+            }))
+          } : {}),
+          ...(sources.scalpel ? {
+            recentScalpels: scalpels
+              .filter(s => toDateStr(s.ts) <= anchorDate)
+              .slice(0, 6)
+              .map(s => ({ date: toDateStr(s.ts), dim: DIMENSIONS.find(d => d.id === s.dim)?.name || '大盤', timeLoc: s.timeLoc, fact: s.fact }))
+          } : {})
         };
 
         const focusRule = isRadarScope
           ? `每個 highlight 的 focusType 設為 "radar_axis"，focusKey 必須是八維代號之一：["self","father","mother","son","daug","sibl","love","ext"]。`
-          : `每個 highlight 可自由選用 focusType="kline_trend"（focusKey="tvChartBox"）、"kline_date"（focusKey="YYYY-MM-DD"）或 "kline_stat"（focusKey 填 ["volume","half_life","ma7","close_price"] 之一）。`;
+          : `每個 highlight 請精準指定位置：若指出整張折線/MA7 趨勢變化，用 focusType="kline_trend"（focusKey="tvChartBox"）；若指出某一天的異常波動，務必用 focusType="kline_date"（focusKey 填該日 "YYYY-MM-DD"，導覽時系統會自動把十字準星移過去並圈出該日！）；若指出總體平均數據（如半衰期/總量/MA7），用 focusType="kline_stat"（focusKey 填 ["half_life","volume","ma7"] 之一）。`;
 
         const tStart = performance.now();
         let finalInputForJson = JSON.stringify(payloadData);
         let usedIdx = 0;
 
         if (isDeep) {
-          const stage1System = `你是「焫塔爐」第一階段交叉核查員。請仔細檢查使用者的真實數據與 summarySignals，不要急著美化文字，先做紮實的結構核查：
-1. 逐條檢視 summarySignals 與 evidenceCatalog 裡的 E1, E2... 證據編號，哪些現象真正具有「反直覺的自我覺察價值」？哪些只是顯而易見的表面數字（直接剔除）？
-2. 核對時間線：絕對不可把未紀錄日子當成休克，不可把未發生的未來事件倒果為因；確認每一個發現具體對應哪幾個 E# 編號與哪些確切 YYYY-MM-DD 日期。
-3. 看看八維多邊形、K 線、以及 recentScalpels（「?」事實解剖）之間還有沒有交叉盲點沒被提到。
-請用條列式繁體中文輸出完整的「核查筆記草稿」（保留所有相關的 E# 編號與確切日期）。`;
+          const stage1System = `你是「焫塔爐」第一階段交叉核查員。請全面檢視使用者本次勾選的所有數據（${srcLabels}，共計 ${analysisBars.length} 天區間），不可只盯著最後一天看：
+1. 若有包含黑白折線與 K 線（bw=true）：必須**同時兼顧**「連續收盤折線與 MA7 均線的整體高低走勢（curveSummary）」以及「單日 K 線影線與成交量異常（dominoChains / fakeCalmDays / keySwingDays）」，絕不能只看單日而忽略整條曲線趨勢。
+2. 逐條檢查 summarySignals 與 evidenceCatalog 裡的 E1, E2... 編號，選出真正反直覺、有自我觀察價值的發現，剔除表面廢話與沒被勾選的來源。
+3. 核對時間線與日期（YYYY-MM-DD），不准把未紀錄的日子腦補成休克或斷電。
+請輸出條列式繁體中文「核查草稿」（保留所有對應的 E# 編號與確切日期）。`;
 
-          const s1Res = await callGeminiWithRotation(keys, stage1System, `請對以下數據進行完整第一階段交叉核查：\n${JSON.stringify(payloadData)}`, false, 2048);
+          const s1Res = await callGeminiWithRotation(keys, stage1System, `請對以下完整區間數據進行第一階段核查：\n${JSON.stringify(payloadData)}`, false, 2048);
           if (!s1Res.ok) {
             document.getElementById('aiMetaLine').textContent = `階段 1 失敗（全部 ${keys.length} 組 Key）`;
             document.getElementById('aiOutputBox').textContent = `分析請求失敗：\n${s1Res.error}`;
@@ -5073,11 +5252,12 @@
         const stage2System = `你是「焫塔爐」最終定稿官。請根據核查資料，產出極度白話、有洞見、且「可回頭查證」的 JSON 導覽卡（本回只產出這 1 份最終結果）。
 
 【嚴格規則】
-1. 禁止複述顯性數字（不要只寫「我爸 -3.0 明顯內凹」），必須揭示反差、傳染鏈、假性平盤、時段熱區或「?」解剖效果。
-2. 禁止說教、心理安慰、治療建議或艱澀財經詞。
-3. 【證據掛鉤】：每個 highlight 的 "evidenceIds" 請填入對應的真實證據編號陣列（如 ["E1"]，只准填寫資料裡確實存在的編號）；"focusDates" 填入相關的真實日期陣列（如 ["2026-12-15","2026-12-18"]），系統會在浮動視窗裡直接畫出這些日子的單日折線供使用者查證。
-4. 【數量不固定（1 至 5 個，寧缺勿濫）】：有幾個真洞察就寫幾個 highlights。
-5. ${focusRule}
+1. 只能針對本次使用者勾選的來源（${srcLabels}）進行分析，未勾選的來源嚴禁提及或猜測。
+2. 若有分析走勢圖，務必同時照顧「整體折線／均線趨勢」與「具體異狀日期的 K 線／量能特徵」；嚴禁複述肉眼一看就知的表面數字。
+3. 禁止說教、心理安慰、治療建議或艱澀財經詞。
+4. 【證據掛鉤】：每個 highlight 的 "evidenceIds" 請填入對應的真實證據編號陣列（如 ["E1"]）；"focusDates" 填入相關的真實日期陣列（系統會直接畫出這些日子的單日折線供使用者查證）。
+5. 【數量不固定（1 至 5 個，寧缺勿濫）】：有幾個真洞察就寫幾個 highlights。
+6. ${focusRule}
 
 【只回傳純 JSON】
 {
@@ -5128,6 +5308,12 @@
           }));
         }
         parsedResult.evidenceCatalog = evidenceCatalog;
+        parsedResult.meta = {
+          targetId: ctx.targetId,
+          chartMode: isRadarScope ? 'radar' : chartMode,
+          chartRangeDays: isRadarScope ? 30 : chartRangeDays,
+          usedSources: { ...sources }
+        };
 
         const logItem = {
           id: `ai_${Date.now()}`,
@@ -5300,10 +5486,18 @@
       window.addEventListener('resize', onTourReposition);
 
       // AI 盤面照映與歷史檢視綁定
+      document.querySelectorAll('.ai-scope-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.aisrc;
+          aiSelectedSources[key] = !aiSelectedSources[key];
+          renderAiScopeChips();
+        });
+      });
+      document.getElementById('aiRunStartBtn').addEventListener('click', () => runAiAnalysis(pendingAiScope, aiSelectedSources));
       document.getElementById('aiHistoryDetailBtn').addEventListener('click', () => openAiHistoryModal('detail'));
       document.getElementById('aiHistoryRadarBtn').addEventListener('click', () => openAiHistoryModal('radar'));
-      document.getElementById('aiAnalyzeDetailBtn').addEventListener('click', () => runAiAnalysis('detail'));
-      document.getElementById('aiAnalyzeRadarBtn').addEventListener('click', () => runAiAnalysis('radar'));
+      document.getElementById('aiAnalyzeDetailBtn').addEventListener('click', () => openAiAnalyzeModal('detail'));
+      document.getElementById('aiAnalyzeRadarBtn').addEventListener('click', () => openAiAnalyzeModal('radar'));
       document.getElementById('aiTourStartBtn').addEventListener('click', () => {
         if (!activeTourState) return;
         document.getElementById('aiModal').classList.remove('show');
